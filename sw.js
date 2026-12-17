@@ -1,6 +1,6 @@
 // Cache simples: a página e os ícones ficam disponíveis mesmo sem internet.
 // Quando você publicar uma nova versão, troque o número abaixo (v1 -> v2) para forçar a atualização.
-const CACHE = 'leitor-patrimonio-v1';
+const CACHE = 'leitor-patrimonio-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

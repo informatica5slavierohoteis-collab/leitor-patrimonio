@@ -25,6 +25,7 @@
     --ok:#9fdca6;
     --r:12px;
   }
+  [hidden]{display:none !important}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);
     font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -65,11 +66,11 @@
   .status.ok{color:var(--ok)}
   .status.error{color:var(--danger)}
   .status.warn{color:var(--accent)}
+  .sync{min-height:20px;margin:8px 0 0;font-size:.8125rem}
 
   .cam{position:relative;margin:0 0 16px;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--line)}
   .cam video{display:block;width:100%;max-height:52vh;object-fit:cover}
   .cam .aim{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--accent);transform:translateY(-1px)}
-  .cam[hidden]{display:none}
 
   .summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
     padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:4px}
@@ -117,6 +118,7 @@
 
   <div class="actions">
     <button class="btn" type="button" id="btnCam" aria-expanded="false" aria-controls="cam">Abrir câmera</button>
+    <button class="btn small ghost" type="button" id="btnToken" hidden>Configurar acesso</button>
   </div>
 
   <div class="cam" id="cam" hidden>
@@ -130,6 +132,7 @@
     <strong id="total">0 leituras</strong>
     <span id="stats"></span>
   </div>
+  <p class="status sync" id="sync" role="status" aria-live="polite"></p>
 
   <ul class="list" id="list" aria-label="Códigos lidos"></ul>
 
@@ -147,30 +150,79 @@
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 (() => {
-  const KEY = 'leitor-patrimonio-v1';
+  // ----- Configuração -----
+  // Endereço do servidor, sem barra no final. Ex.: 'https://leitor-patrimonio.onrender.com'
+  // Se o app for servido pelo próprio servidor, deixe vazio: ''
+  // Enquanto estiver com o texto de exemplo, o app funciona só neste aparelho.
+  const API_BASE = 'https://SEU-SERVIDOR.onrender.com';
+  const SYNC_ON = !API_BASE.includes('SEU-SERVIDOR');
+  const KEY_CACHE = 'leitor-patrimonio-v1';
+  const KEY_OUTBOX = 'leitor-patrimonio-outbox-v1';
+  const KEY_TOKEN = 'leitor-patrimonio-token';
+  const SYNC_EVERY_MS = 15000;
+
   const $ = id => document.getElementById(id);
   const el = {
-    form: $('form'), input: $('code'), list: $('list'), status: $('status'),
-    total: $('total'), stats: $('stats'), btnCam: $('btnCam'), cam: $('cam'),
-    video: $('video'), btnCsv: $('btnCsv'), btnClear: $('btnClear')
+    form: $('form'), input: $('code'), list: $('list'), status: $('status'), sync: $('sync'),
+    total: $('total'), stats: $('stats'), btnCam: $('btnCam'), btnToken: $('btnToken'),
+    cam: $('cam'), video: $('video'), btnCsv: $('btnCsv'), btnClear: $('btnClear')
   };
 
-  // Cada leitura é um registro { code, ts, origem }. Repetições são permitidas e contadas.
-  let entries = load();
+  // entries: leituras mostradas, { id, code, ts, origem }
+  // outbox: operações ainda não confirmadas pelo servidor, em ordem
+  let entries = [];
+  let outbox = [];
+  let syncing = false;
   let camControls = null, camOn = false, recent = new Map();
 
-  function load(){
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-    catch { return []; }
-  }
-  function save(){
-    try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch {}
-  }
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+  function readJSON(key, fallback){
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+    catch { return fallback; }
+  }
+  function saveCache(){ try { localStorage.setItem(KEY_CACHE, JSON.stringify(entries)); } catch {} }
+  function saveOutbox(){ try { localStorage.setItem(KEY_OUTBOX, JSON.stringify(outbox)); } catch {} }
+  function persist(){ saveCache(); saveOutbox(); }
 
   function setStatus(msg, kind = ''){
     el.status.textContent = msg;
     el.status.className = 'status ' + kind;
+  }
+  function setSync(msg, kind = ''){
+    el.sync.textContent = msg;
+    el.sync.className = 'status sync ' + kind;
+  }
+  const pendentesTxt = () => outbox.length ? outbox.length + ' pendente(s) neste aparelho.' : '';
+
+  // Aplica as operações pendentes sobre uma lista vinda do servidor, para não perder nada feito offline.
+  function aplicarPendentes(lista){
+    let r = lista.slice();
+    for (const op of outbox){
+      if (op.type === 'add'){
+        if (!r.some(e => e.id === op.entry.id)) r.push(op.entry);
+      } else if (op.type === 'del'){
+        r = r.filter(e => e.code !== op.code);
+      } else if (op.type === 'clear'){
+        r = [];
+      }
+    }
+    return r;
+  }
+
+  function iniciar(){
+    entries = readJSON(KEY_CACHE, []);
+    outbox = readJSON(KEY_OUTBOX, []);
+    // Leituras feitas antes da sincronização não têm id: ganham id e vão para a fila de envio.
+    for (const e of entries){
+      if (!e.id){
+        e.id = uid();
+        outbox.push({ type: 'add', entry: { ...e } });
+      }
+    }
+    persist();
   }
 
   function groups(){
@@ -244,9 +296,12 @@
       return false;
     }
     const before = entries.filter(e => e.code === code).length;
-    entries.push({ code, ts: Date.now(), origem: origin });
-    save();
+    const entry = { id: uid(), code, ts: Date.now(), origem: origin };
+    entries.push(entry);
+    outbox.push({ type: 'add', entry });
+    persist();
     render();
+    sync();
     if (before > 0){
       setStatus(code + ' já tinha sido lido ' + before + (before > 1 ? ' vezes' : ' vez') + '. Registrado de novo.', 'warn');
     } else {
@@ -257,8 +312,10 @@
 
   function removeCode(code){
     entries = entries.filter(e => e.code !== code);
-    save();
+    outbox.push({ type: 'del', code });
+    persist();
     render();
+    sync();
     setStatus('Removido: ' + code, '');
     el.input.focus();
   }
@@ -282,6 +339,72 @@
     } catch {}
     if (navigator.vibrate) navigator.vibrate(60);
   }
+
+  // ----- Sincronização com o servidor -----
+  async function api(method, caminho, corpo){
+    const res = await fetch(API_BASE + caminho, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-Token': localStorage.getItem(KEY_TOKEN) || '' },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    });
+    if (res.status === 401){
+      const err = new Error('senha incorreta');
+      err.code = 'AUTH';
+      throw err;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function sync(){
+    if (!SYNC_ON){
+      setSync('Só neste aparelho. Configure o endereço do servidor para sincronizar.', '');
+      return;
+    }
+    if (!localStorage.getItem(KEY_TOKEN)){
+      setSync('Sem senha configurada. Toque em "Configurar acesso".', 'warn');
+      return;
+    }
+    if (syncing) return;
+    if (!navigator.onLine){
+      setSync('Sem internet. ' + pendentesTxt(), 'warn');
+      return;
+    }
+    syncing = true;
+    try {
+      // Envia primeiro o que está pendente, na ordem em que foi feito.
+      while (outbox.length){
+        const op = outbox[0];
+        if (op.type === 'add') await api('POST', '/api/leituras', op.entry);
+        else if (op.type === 'del') await api('DELETE', '/api/leituras/' + encodeURIComponent(op.code));
+        else await api('DELETE', '/api/leituras');
+        outbox.shift();
+        saveOutbox();
+      }
+      const remota = await api('GET', '/api/leituras');
+      entries = aplicarPendentes(remota);
+      saveCache();
+      render();
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      setSync('Sincronizado às ' + hora + '.', 'ok');
+    } catch (e){
+      if (e.code === 'AUTH'){
+        setSync('Senha incorreta. Toque em "Configurar acesso".', 'error');
+      } else {
+        setSync('Não sincronizou agora. ' + pendentesTxt() + ' Tentando de novo em breve.', 'warn');
+      }
+    } finally {
+      syncing = false;
+    }
+  }
+
+  el.btnToken.addEventListener('click', () => {
+    const atual = localStorage.getItem(KEY_TOKEN) || '';
+    const t = prompt('Senha de acesso ao leitor:', atual);
+    if (t === null) return;
+    if (t.trim()) localStorage.setItem(KEY_TOKEN, t.trim());
+    sync();
+  });
 
   // ----- Câmera (ZXing: iPhone, Android, computador) -----
   async function openCam(){
@@ -356,17 +479,30 @@
 
   el.btnClear.addEventListener('click', () => {
     if (!entries.length) return;
-    if (!confirm('Apagar todas as ' + entries.length + ' leituras desta lista? Isso não pode ser desfeito.')) return;
+    const aviso = SYNC_ON
+      ? 'Apagar todas as ' + entries.length + ' leituras de todos os aparelhos? Isso não pode ser desfeito.'
+      : 'Apagar todas as ' + entries.length + ' leituras deste aparelho? Isso não pode ser desfeito.';
+    if (!confirm(aviso)) return;
     entries = [];
-    save();
+    outbox.push({ type: 'clear' });
+    persist();
     render();
+    sync();
     setStatus('Lista limpa.', '');
     el.input.focus();
   });
 
   window.addEventListener('pagehide', stopCam);
 
+  // Atualiza a lista a cada 15 s com o app aberto, e ao voltar para ele ou ao recuperar a internet.
+  setInterval(() => { if (!document.hidden) sync(); }, SYNC_EVERY_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  window.addEventListener('online', sync);
+
+  el.btnToken.hidden = !SYNC_ON;
+  iniciar();
   render();
+  sync();
 })();
 </script>
 </body>

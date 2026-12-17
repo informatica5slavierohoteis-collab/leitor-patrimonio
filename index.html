@@ -500,9 +500,14 @@ const INVENTARIO = [{"nome":"Fernando","setor":"TI","aba":"TI","notas":[],"pc":[
       el.btnCam.textContent = 'Fechar câmera';
       el.btnCam.setAttribute('aria-expanded', 'true');
       setStatus('Aponte a câmera para a etiqueta.', '');
-      const reader = new ZXing.BrowserMultiFormatReader();
+      const F = ZXing.BarcodeFormat;
+      const hints = new Map([
+        [ZXing.DecodeHintType.TRY_HARDER, true],
+        [ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.QR_CODE, F.DATA_MATRIX]]
+      ]);
+      const reader = new ZXing.BrowserMultiFormatReader(hints, 150);
       camControls = await reader.decodeFromConstraints(
-        { video: { facingMode: { ideal: 'environment' } }, audio: false }, el.video,
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: { ideal: 'continuous' } }, audio: false }, el.video,
         (result) => {
           if (!result) return;
           const code = norm(result.getText());

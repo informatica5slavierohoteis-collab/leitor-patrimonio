@@ -1,0 +1,9 @@
+{
+  "appId": "br.com.slaviero.patrimonio",
+  "appName": "Patrimônio",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "backgroundColor": "#0e0f0c"
+}

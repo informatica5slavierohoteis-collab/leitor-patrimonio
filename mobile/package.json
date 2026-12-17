@@ -1,0 +1,19 @@
+{
+  "name": "leitor-patrimonio-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Empacota o leitor de patrimônio como app Android e iPhone (Capacitor)",
+  "scripts": {
+    "sync-web": "node scripts/sync-web.mjs",
+    "cap:add": "npx cap add android && npx cap add ios",
+    "cap:sync": "npm run sync-web && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

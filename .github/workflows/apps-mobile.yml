@@ -1,0 +1,102 @@
+name: Apps Android e iPhone
+
+on:
+  push:
+    branches: [app-mobile, main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: App Android (APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Gerar projeto Android e copiar a página
+        run: |
+          npm run sync-web
+          npx cap add android
+          npx cap sync android
+
+      - name: Permissão de câmera no Android
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n\n    <application#' "$f"
+          grep -q 'android.permission.CAMERA' "$f"
+
+      - name: Compilar APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Guardar APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/patrimonio-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patrimonio-android-apk
+          path: mobile/dist/patrimonio-android.apk
+
+      - name: Publicar na Release (quando houver tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mobile/dist/patrimonio-android.apk
+
+  iphone:
+    name: App iPhone (projeto Xcode)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Gerar projeto iOS e copiar a página
+        run: |
+          npm run sync-web
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Permissão de câmera no iPhone
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Usada para ler as etiquetas de patrimônio.'" ios/App/App/Info.plist
+
+      - name: Empacotar projeto Xcode
+        run: |
+          mkdir -p dist
+          cd ios/App && zip -r ../../dist/patrimonio-iphone-projeto-xcode.zip . -x 'Pods/*' 'build/*'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patrimonio-iphone-projeto-xcode
+          path: mobile/dist/patrimonio-iphone-projeto-xcode.zip

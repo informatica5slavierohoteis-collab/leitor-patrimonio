@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leitor de patrimônio · TI Slaviero</title>
+<meta name="theme-color" content="#0e0f0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Patrimônio">
+<style>
+  :root{
+    --bg:#0e0f0c;
+    --surface:#16180f;
+    --raised:#1d2016;
+    --line:#2c3024;
+    --text:#f3f2ea;
+    --muted:#a4a798;
+    --accent:#f5c400;
+    --accent-ink:#17150a;
+    --danger:#ff8a78;
+    --ok:#9fdca6;
+    --r:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  ::selection{background:var(--accent);color:var(--accent-ink)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  ::-webkit-scrollbar{width:10px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid var(--bg)}
+  body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
+  main{width:100%;max-width:640px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+  h1{font-size:1.5rem;letter-spacing:-.02em;line-height:1.15;margin:0 0 4px;font-weight:700}
+  .sub{color:var(--muted);margin:0}
+
+  .btn{font:inherit;font-weight:600;min-height:48px;padding:0 16px;border-radius:var(--r);
+    border:1px solid var(--line);background:var(--raised);color:var(--text);cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+  .btn:hover{border-color:#4a5040}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--danger)}
+  .btn.small{min-height:44px;padding:0 12px;font-size:.9375rem}
+
+  form.entry{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:12px}
+  input[type=text]{font:inherit;font-size:1.125rem;min-height:56px;padding:0 16px;border-radius:var(--r);
+    border:1px solid var(--line);background:var(--surface);color:var(--text);width:100%;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  input[type=text]::placeholder{color:var(--muted);opacity:1}
+  input[type=text]:focus{border-color:var(--accent);outline:none}
+  input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+
+  .status{min-height:24px;margin:0 0 12px;font-size:.9375rem;color:var(--muted)}
+  .status.ok{color:var(--ok)}
+  .status.error{color:var(--danger)}
+  .status.warn{color:var(--accent)}
+
+  .cam{position:relative;margin:0 0 16px;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--line)}
+  .cam video{display:block;width:100%;max-height:52vh;object-fit:cover}
+  .cam .aim{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--accent);transform:translateY(-1px)}
+  .cam[hidden]{display:none}
+
+  .summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:4px}
+  .summary strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
+  .summary span{color:var(--muted);font-size:.9375rem}
+
+  ul.list{list-style:none;margin:0;padding:0}
+  li.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;
+    padding:14px 0;border-bottom:1px solid var(--line)}
+  .code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:1.25rem;font-weight:600;
+    letter-spacing:.02em;font-variant-numeric:tabular-nums;word-break:break-all}
+  .meta{grid-column:1;color:var(--muted);font-size:.875rem;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent);
+    color:var(--accent-ink);font-size:.8125rem;font-weight:700;vertical-align:middle;font-family:system-ui,sans-serif}
+  li.row .btn{grid-column:2;grid-row:1 / span 2}
+
+  .empty{padding:36px 8px;text-align:center;color:var(--muted);border-bottom:1px solid var(--line)}
+  .empty strong{display:block;color:var(--text);font-size:1.0625rem;margin-bottom:4px}
+
+  footer.bottom{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:20px}
+  footer.bottom .group{display:flex;gap:10px;flex-wrap:wrap}
+
+  @media (max-width:420px){
+    h1{font-size:1.3125rem}
+    form.entry{grid-template-columns:1fr}
+    form.entry .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Leitor de patrimônio</h1>
+      <p class="sub">Escaneie a etiqueta, ou digite o código e toque em Registrar.</p>
+    </div>
+    <a class="btn" href="https://slavierohoteis-my.sharepoint.com/:x:/g/personal/informatica5_slavierohoteis_com_br1/IQDj11_xrmk_TJXvT3AFkY1RAajoJcYlvXOagwU8tTM8MGc?e=bFGddh" target="_blank" rel="noopener">Abrir Inventario.xlsx</a>
+  </header>
+
+  <form class="entry" id="form" autocomplete="off">
+    <input type="text" id="code" name="code" placeholder="Código, ex.: MO 00133" aria-label="Código da etiqueta"
+           autocapitalize="characters" spellcheck="false" autofocus>
+    <button class="btn primary" type="submit">Registrar</button>
+  </form>
+
+  <div class="actions">
+    <button class="btn" type="button" id="btnCam" aria-expanded="false" aria-controls="cam" style="display:none">Abrir câmera</button>
+  </div>
+
+  <div class="cam" id="cam" hidden>
+    <video id="video" playsinline muted autoplay></video>
+    <div class="aim" aria-hidden="true"></div>
+  </div>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="summary" aria-live="polite">
+    <strong id="total">0 leituras</strong>
+    <span id="stats"></span>
+  </div>
+
+  <ul class="list" id="list" aria-label="Códigos lidos"></ul>
+
+  <footer class="bottom">
+    <div class="group">
+      <button class="btn" type="button" id="btnCsv">Copiar CSV</button>
+    </div>
+    <div class="group">
+      <button class="btn ghost danger" type="button" id="btnClear">Limpar tudo</button>
+    </div>
+  </footer>
+</main>
+
+<!-- Leitor de código de barras que funciona no Safari (iPhone) e no Chrome (Android) -->
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+(() => {
+  const KEY = 'leitor-patrimonio-v1';
+  const $ = id => document.getElementById(id);
+  const el = {
+    form: $('form'), input: $('code'), list: $('list'), status: $('status'),
+    total: $('total'), stats: $('stats'), btnCam: $('btnCam'), cam: $('cam'),
+    video: $('video'), btnCsv: $('btnCsv'), btnClear: $('btnClear')
+  };
+
+  // Cada leitura é um registro { code, ts, origem }. Repetições são permitidas e contadas.
+  let entries = load();
+  let camControls = null, camOn = false, recent = new Map();
+
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch { return []; }
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch {}
+  }
+  const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+
+  function setStatus(msg, kind = ''){
+    el.status.textContent = msg;
+    el.status.className = 'status ' + kind;
+  }
+
+  function groups(){
+    const m = new Map();
+    for (const e of entries){
+      const g = m.get(e.code) || { code: e.code, count: 0, first: e.ts, last: e.ts };
+      g.count++;
+      g.first = Math.min(g.first, e.ts);
+      g.last = Math.max(g.last, e.ts);
+      m.set(e.code, g);
+    }
+    return [...m.values()].sort((a, b) => b.last - a.last);
+  }
+
+  const fmt = ts => new Date(ts).toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+
+  function render(){
+    const gs = groups();
+    const repeated = gs.filter(g => g.count > 1).length;
+    el.total.textContent = entries.length + (entries.length === 1 ? ' leitura' : ' leituras');
+    el.stats.textContent = gs.length + (gs.length === 1 ? ' código diferente' : ' códigos diferentes') +
+      (repeated ? ' · ' + repeated + ' repetido' + (repeated > 1 ? 's' : '') : '');
+
+    el.list.replaceChildren();
+    if (!gs.length){
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.innerHTML = '<strong>Nenhum código lido ainda</strong>Digite no campo acima ou abra a câmera.';
+      el.list.appendChild(li);
+      return;
+    }
+    for (const g of gs){
+      const li = document.createElement('li');
+      li.className = 'row';
+
+      const code = document.createElement('div');
+      code.className = 'code';
+      code.textContent = g.code;
+      if (g.count > 1){
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = '×' + g.count;
+        b.title = 'Lido ' + g.count + ' vezes';
+        code.appendChild(b);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = g.count > 1
+        ? 'Última ' + fmt(g.last) + ' · primeira ' + fmt(g.first)
+        : 'Lido em ' + fmt(g.last);
+
+      const del = document.createElement('button');
+      del.className = 'btn small ghost';
+      del.type = 'button';
+      del.textContent = 'Remover';
+      del.setAttribute('aria-label', 'Remover ' + g.code);
+      del.addEventListener('click', () => removeCode(g.code));
+
+      li.append(code, meta, del);
+      el.list.appendChild(li);
+    }
+  }
+
+  function addCode(raw, origin){
+    const code = norm(raw);
+    if (!code){
+      setStatus('Digite ou escaneie um código.', 'error');
+      return false;
+    }
+    const before = entries.filter(e => e.code === code).length;
+    entries.push({ code, ts: Date.now(), origem: origin });
+    save();
+    render();
+    if (before > 0){
+      setStatus(code + ' já tinha sido lido ' + before + (before > 1 ? ' vezes' : ' vez') + '. Registrado de novo.', 'warn');
+    } else {
+      setStatus('Registrado: ' + code, 'ok');
+    }
+    return true;
+  }
+
+  function removeCode(code){
+    entries = entries.filter(e => e.code !== code);
+    save();
+    render();
+    setStatus('Removido: ' + code, '');
+    el.input.focus();
+  }
+
+  el.form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (addCode(el.input.value, 'teclado')){
+      el.input.value = '';
+    }
+    el.input.focus();
+  });
+
+  function beep(){
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 1500; g.gain.value = 0.08;
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + 0.09);
+      setTimeout(() => ac.close(), 200);
+    } catch {}
+    if (navigator.vibrate) navigator.vibrate(60);
+  }
+
+  // ----- Câmera (ZXing: iPhone, Android, computador) -----
+  async function openCam(){
+    if (typeof ZXing === 'undefined'){
+      setStatus('Não carregou o leitor de código. Verifique a internet e tente de novo.', 'error');
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setStatus('Este navegador não permite usar a câmera. Use o Safari (iPhone) ou o Chrome (Android).', 'error');
+      return;
+    }
+    try {
+      el.cam.hidden = false;
+      camOn = true;
+      el.btnCam.textContent = 'Fechar câmera';
+      el.btnCam.setAttribute('aria-expanded', 'true');
+      setStatus('Aponte a câmera para a etiqueta.', '');
+      const reader = new ZXing.BrowserMultiFormatReader();
+      camControls = await reader.decodeFromConstraints(
+        { video: { facingMode: { ideal: 'environment' } }, audio: false },
+        el.video,
+        (result) => {
+          if (!result) return;
+          const code = norm(result.getText());
+          const last = recent.get(code) || 0;
+          if (code && Date.now() - last > 2000){ // evita registrar a mesma etiqueta várias vezes
+            recent.set(code, Date.now());
+            addCode(code, 'câmera');
+            beep();
+          }
+        }
+      );
+    } catch (e){
+      stopCam();
+      const negado = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      setStatus(negado
+        ? 'Permissão da câmera negada. Libere a câmera nas configurações do navegador.'
+        : 'Não foi possível abrir a câmera.', 'error');
+    }
+  }
+
+  function stopCam(){
+    if (camControls){ try { camControls.stop(); } catch {} }
+    camControls = null;
+    camOn = false;
+    el.cam.hidden = true;
+    el.btnCam.textContent = 'Abrir câmera';
+    el.btnCam.setAttribute('aria-expanded', 'false');
+  }
+
+  el.btnCam.addEventListener('click', () => {
+    if (camOn){
+      stopCam();
+      el.input.focus();
+    } else {
+      openCam();
+    }
+  });
+
+  // ----- Exportar e limpar -----
+  el.btnCsv.addEventListener('click', () => {
+    if (!entries.length){ setStatus('Nada para exportar ainda.', 'error'); return; }
+    const linhas = [['codigo', 'quantidade', 'primeira_leitura', 'ultima_leitura']];
+    for (const g of groups()){
+      linhas.push([g.code, g.count, new Date(g.first).toLocaleString('pt-BR'), new Date(g.last).toLocaleString('pt-BR')]);
+    }
+    const csv = '\uFEFF' + linhas.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    navigator.clipboard.writeText(csv).then(
+      () => setStatus('CSV copiado com ' + groups().length + ' códigos. Cole no Excel e salve.', 'ok'),
+      () => setStatus('Não foi possível copiar neste navegador.', 'error'));
+  });
+
+  el.btnClear.addEventListener('click', () => {
+    if (!entries.length) return;
+    if (!confirm('Apagar todas as ' + entries.length + ' leituras desta lista? Isso não pode ser desfeito.')) return;
+    entries = [];
+    save();
+    render();
+    setStatus('Lista limpa.', '');
+    el.input.focus();
+  });
+
+  window.addEventListener('pagehide', stopCam);
+
+  render();
+})();
+</script>
+</body>
+</html>

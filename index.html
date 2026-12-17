@@ -97,10 +97,84 @@
     form.entry{grid-template-columns:1fr}
     form.entry .btn{width:100%}
   }
+
+  /* ===== Tela de entrada ===== */
+  #gate{position:fixed;inset:0;z-index:20;overflow:hidden;display:flex;justify-content:center;background:#6f8294}
+  #gate[hidden]{display:none}
+  #gate .bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,#c9b87a 0%,#7f93a6 45%,#4d6275 100%);transform:scale(1.1)}
+  #gate .bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(12px)}
+  #gate .tint{position:absolute;inset:0;background:rgba(138,154,170,.3)}
+  .gate-in{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;
+    padding:calc(48px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+  .gate-in h1{font-size:1.75rem;font-weight:400;line-height:1.15;letter-spacing:-.025em;color:#fff;margin:0}
+  .gate-in .lead{color:rgba(255,255,255,.7);font-size:.9375rem;margin:0 0 8px}
+  .glass{position:relative;overflow:hidden;background:rgba(255,255,255,.01);background-blend-mode:luminosity;
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:inset 0 1px 1px rgba(255,255,255,.1)}
+  .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.4px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.15) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.15) 80%,rgba(255,255,255,.45) 100%);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  .glass.on{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 1px 2px rgba(255,255,255,.2)}
+  .badge-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:999px;font-size:.75rem;font-weight:500;color:rgba(255,255,255,.9);margin-bottom:40px;align-self:flex-start}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:32px 0 auto}
+  .stat{height:100px;padding:16px;border-radius:32px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+  .stat small{font-size:.6875rem;font-weight:500;color:rgba(255,255,255,.55)}
+  .stat strong{font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+  .stat span{font-size:1rem;font-weight:500}
+  .slide{position:relative;height:56px;border-radius:999px;margin-top:24px;user-select:none;-webkit-user-select:none;touch-action:none}
+  .slide .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.875rem;font-weight:500;color:rgba(255,255,255,.65);pointer-events:none}
+  .slide .chev{position:absolute;right:20px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#fff}
+  .slide .chev svg{width:14px;height:14px;margin-left:-6px}
+  .slide .thumb{position:absolute;left:6px;top:6px;width:44px;height:44px;border-radius:50%;background:#fff;color:#1f2937;border:0;
+    display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+  .slide .thumb svg{width:20px;height:20px}
+  .rise{opacity:0;animation:rise .5s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+  /* ===== Resultado da leitura ===== */
+  .result{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:16px;margin:0 0 16px}
+  .result[hidden]{display:none}
+  .result.miss{border-color:#6b3a33}
+  .result .who{font-size:1.375rem;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:0}
+  .result .where{color:var(--muted);font-size:.9375rem;margin:2px 0 12px}
+  .result .scanned{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.875rem;color:var(--accent);margin:0 0 8px}
+  .eq{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:1rem}
+  .eq dt{color:var(--muted)}
+  .eq dd{margin:0;font-variant-numeric:tabular-nums}
+  .eq .hit{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:0 6px;font-weight:700}
+  .owner{display:block;color:var(--text);font-size:.9375rem;font-family:system-ui,sans-serif;font-weight:500;letter-spacing:0;margin-top:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main>
+
+<section id="gate" aria-label="Entrada">
+  <div class="bg"><img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260704_143500_a76b8e64-2c69-4683-80e7-2bb060a921d6.png&w=1280&q=85" alt="" onerror="this.remove()"></div>
+  <div class="tint"></div>
+  <div class="gate-in">
+    <div class="glass badge-pill rise" style="animation-delay:.1s">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.8"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
+      TI Slaviero Hotéis
+    </div>
+    <div class="rise" style="animation-delay:.25s">
+      <p class="lead">Inventário de equipamentos</p>
+      <h1>Escaneie a etiqueta e veja quem está com o equipamento</h1>
+    </div>
+    <div class="stats" id="stats-gate"></div>
+    <div class="glass slide rise" id="slide" style="animation-delay:.85s">
+      <span class="lbl">Entrar</span>
+      <span class="chev" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.4"><path d="m9 18 6-6-6-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5"><path d="m9 18 6-6-6-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.6"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+      <button class="thumb" id="thumb" type="button" aria-label="Arraste para entrar (ou toque duas vezes)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<main id="app" hidden>
   <header>
     <div>
       <h1>Leitor de patrimônio</h1>
@@ -111,7 +185,7 @@
 
   <form class="entry" id="form" autocomplete="off">
     <input type="text" id="code" name="code" placeholder="Código, ex.: MO 00133" aria-label="Código da etiqueta"
-           autocapitalize="characters" spellcheck="false" autofocus>
+           autocapitalize="characters" spellcheck="false">
     <button class="btn primary" type="submit">Registrar</button>
   </form>
 
@@ -123,6 +197,8 @@
     <video id="video" playsinline muted autoplay></video>
     <div class="aim" aria-hidden="true"></div>
   </div>
+
+  <div class="result" id="result" hidden aria-live="polite"></div>
 
   <p class="status" id="status" role="status" aria-live="polite"></p>
 
@@ -143,51 +219,127 @@
   </footer>
 </main>
 
-<!-- Leitor de código de barras que funciona no Safari (iPhone) e no Chrome (Android) -->
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+/* Dados do Inventario.xlsx (pc = computador, mo = monitor, nb = notebook). Gerado a partir da planilha. */
+const INVENTARIO = [{"nome":"Fernando","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[1],"nb":[13]},{"nome":"Leonel","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[2,3],"nb":[14]},{"nome":"Kase","setor":"TI","aba":"TI","notas":[],"pc":[1],"mo":[4,5],"nb":[]},{"nome":"Leticia","setor":"TI","aba":"TI","notas":["Notebook: Pessoal"],"pc":[4],"mo":[6,7],"nb":[]},{"nome":"Cassio","setor":"TI","aba":"TI","notas":[],"pc":[3],"mo":[8,9],"nb":[]},{"nome":"Felipe","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[10],"nb":[15]},{"nome":"Rodrigo","setor":"TI","aba":"TI","notas":["Notebook: Pessoal"],"pc":[],"mo":[],"nb":[]},{"nome":"Gabriel","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[],"nb":[16]},{"nome":"Monitor Samsung 31.5P/Monitor Samsung 17P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[11,12],"nb":[]},{"nome":"Monitor Samsung 22P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[13],"nb":[]},{"nome":"Monitor Samsung 22P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[14],"nb":[]},{"nome":"Monitor Samsung 22P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[15],"nb":[]},{"nome":"Monitor Samsung 22P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[16],"nb":[]},{"nome":"Monitor Samsung 19.5P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[17],"nb":[]},{"nome":"Monitor Samsung 18.5P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[18],"nb":[]},{"nome":"Monitor Samsung 20P","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[19],"nb":[]},{"nome":"Emprestar","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[],"nb":[20]},{"nome":"Emprestar","setor":"TI","aba":"TI","notas":[],"pc":[],"mo":[],"nb":[21]},{"nome":"Tablet","setor":"TI","aba":"TI","notas":["Periféricos: 1"],"pc":[],"mo":[],"nb":[]},{"nome":"Maria Fernanda Coutinho","setor":"Marketing","aba":"Marketing","notas":[],"pc":[18],"mo":[70],"nb":[]},{"nome":"Ana Julia Barbosa","setor":"Marketing","aba":"Marketing","notas":[],"pc":[19],"mo":[71],"nb":[]},{"nome":"Larissa do Nacimento","setor":"Marketing","aba":"Marketing","notas":[],"pc":[20],"mo":[72,73],"nb":[]},{"nome":"Catherine Baggio","setor":"Marketing","aba":"Marketing","notas":[],"pc":[21],"mo":[74,75],"nb":[17]},{"nome":"Carolina Simoes","setor":"Marketing","aba":"Marketing","notas":[],"pc":[22],"mo":[76],"nb":[]},{"nome":"Renatha Niedwski","setor":"Marketing","aba":"Marketing","notas":[],"pc":[23],"mo":[77],"nb":[]},{"nome":"Handara Lopes","setor":"Marketing","aba":"Marketing","notas":[],"pc":[24],"mo":[78],"nb":[]},{"nome":"Thays Nogueira","setor":"Comercial","aba":"Diretores","notas":[],"pc":[],"mo":[20],"nb":[22]},{"nome":"Joao Paulo","setor":"Implantação","aba":"Diretores","notas":[],"pc":[],"mo":[21],"nb":[11]},{"nome":"Felipe Torres","setor":"Um Quarto","aba":"Diretores","notas":[],"pc":[],"mo":[22],"nb":[23]},{"nome":"Thiago Silveira","setor":"Operações","aba":"Diretores","notas":[],"pc":[],"mo":[23],"nb":[24]},{"nome":"Rodrigo","setor":"Advogado","aba":"Diretores","notas":[],"pc":[],"mo":[],"nb":[25]},{"nome":"Leurimar Tedesco","setor":"Comercial","aba":"Diretores","notas":[],"pc":[],"mo":[],"nb":[53]},{"nome":"Gisele Machado","setor":"Comercial","aba":"Diretores","notas":[],"pc":[],"mo":[],"nb":[54]},{"nome":"Roberto Neto","setor":"Rh","aba":"Rh","notas":[],"pc":[5],"mo":[24,25],"nb":[]},{"nome":"Andressa Gosalves","setor":"Rh","aba":"Rh","notas":[],"pc":[6],"mo":[26,27],"nb":[]},{"nome":"Elizandra Silva","setor":"Rh","aba":"Rh","notas":[],"pc":[],"mo":[28],"nb":[27]},{"nome":"Erica Lopes","setor":"Rh","aba":"Rh","notas":[],"pc":[],"mo":[29,30],"nb":[26]},{"nome":"Jose Roberto","setor":"Rh","aba":"Rh","notas":[],"pc":[7],"mo":[31,32],"nb":[]},{"nome":"Natalia Itibere","setor":"Rh","aba":"Rh","notas":[],"pc":[8],"mo":[33],"nb":[]},{"nome":"Isabela Millur","setor":"Rh","aba":"Rh","notas":[],"pc":[],"mo":[34],"nb":[28]},{"nome":"Tabata","setor":"Rh","aba":"Rh","notas":[],"pc":[],"mo":[35],"nb":[55]},{"nome":"Marisa","setor":"Rh","aba":"Rh","notas":[],"pc":[],"mo":[],"nb":[29]},{"nome":"Leticia Teixeira","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[9],"mo":[36,37],"nb":[]},{"nome":"Eder Cardoso","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[],"mo":[38,39],"nb":[8]},{"nome":"Victoria Souza","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[10],"mo":[40,41],"nb":[]},{"nome":"Jessica Lisboa","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[11],"mo":[42,43],"nb":[]},{"nome":"Amanda Borges","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[12],"mo":[44,45],"nb":[]},{"nome":"Patricia Freitas","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[13],"mo":[46,47],"nb":[]},{"nome":"Dafny Renata","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[14],"mo":[48,49],"nb":[]},{"nome":"Tifani Coelho","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[15],"mo":[50,51],"nb":[]},{"nome":"Dirceia Cordeiro","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[28],"mo":[52,53],"nb":[]},{"nome":"Franciele Luiz","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[29],"mo":[54,55],"nb":[]},{"nome":"Maicon Saru","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[],"mo":[56,57],"nb":[30]},{"nome":"Alline Pedroso","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[],"mo":[58,59],"nb":[31]},{"nome":"Ronaldi Feliz","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[16],"mo":[60,61],"nb":[]},{"nome":"Matheus Schmidt","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[30],"mo":[62,63],"nb":[]},{"nome":"Luciano Vieira","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[31],"mo":[64,65],"nb":[]},{"nome":"Vasio","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[17],"mo":[66,67],"nb":[]},{"nome":"Thiago Gonçalves","setor":"Financeiro","aba":"Financeiro","notas":[],"pc":[],"mo":[68,69],"nb":[32]},{"nome":"Débora Rodrigues","setor":"Din","aba":"Din","notas":[],"pc":[],"mo":[79],"nb":[33]},{"nome":"Janaina Bianco","setor":"Din","aba":"Din","notas":[],"pc":[],"mo":[80],"nb":[34]},{"nome":"Joao Padilha","setor":"Din","aba":"Din","notas":[],"pc":[25],"mo":[81,82],"nb":[]},{"nome":"Sarah Silva","setor":"Din","aba":"Din","notas":[],"pc":[26],"mo":[83,84],"nb":[]},{"nome":"Ivan Vieira","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[117],"nb":[9]},{"nome":"Sidney Martins","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[118],"nb":[18]},{"nome":"Mylena Poyer","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[119],"nb":[47]},{"nome":"Erico Zeferino","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[120],"nb":[48]},{"nome":"Casse Figuerodo","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[121],"nb":[19]},{"nome":"Alexis Naud","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[122],"nb":[]},{"nome":"Sergio Pereira","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[123],"nb":[49]},{"nome":"Franciele Wakamori","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[124],"nb":[10]},{"nome":"Marina Moretto","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[38],"mo":[125],"nb":[]},{"nome":"Lilian Nascimento","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[39],"mo":[126,127],"nb":[50]},{"nome":"Jaqueline Ribas","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[128],"nb":[51]},{"nome":"Ana Romanini","setor":"Controladoria","aba":"Controladoria","notas":[],"pc":[],"mo":[129],"nb":[52]},{"nome":"Jucilene Silva","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[],"mo":[102],"nb":[7]},{"nome":"Josilene Barbosa","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[27],"mo":[103],"nb":[]},{"nome":"Vasio","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[32],"mo":[104,105],"nb":[]},{"nome":"Kemilly Oliveira","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[33],"mo":[106],"nb":[]},{"nome":"Maria Eduarda","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[2],"mo":[107],"nb":[]},{"nome":"Dayane Alencar","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[36],"mo":[108,109],"nb":[]},{"nome":"Larissa Meneghetti","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[34],"mo":[110,111],"nb":[]},{"nome":"Vasio","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[35],"mo":[112,113],"nb":[]},{"nome":"Marilha Araujo","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[37],"mo":[114,115],"nb":[]},{"nome":"Regiane Scarante","setor":"Reservas","aba":"Controle de Reservas","notas":[],"pc":[],"mo":[116],"nb":[12]},{"nome":"Ana Beatriz Rocha","setor":"Um quarto","aba":"Um Quarto","notas":[],"pc":[],"mo":[85],"nb":[4]},{"nome":"Julia Costa","setor":"Um quarto","aba":"Um Quarto","notas":[],"pc":[],"mo":[86],"nb":[35]},{"nome":"Thais Ornaghi","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[87],"nb":[1]},{"nome":"Agata Favero","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[88],"nb":[36]},{"nome":"Isis Satana","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[89],"nb":[37]},{"nome":"Keity Sena","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[90],"nb":[38]},{"nome":"Ana Paula Biscotto","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[91],"nb":[39]},{"nome":"Vasio","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[92],"nb":[]},{"nome":"Daniela Tulio","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[93],"nb":[40]},{"nome":"Pedro Albuquerque","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[94],"nb":[41]},{"nome":"Eduarda Dobkowski","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[95],"nb":[42]},{"nome":"Alessandra Almeida","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[96],"nb":[6]},{"nome":"Mayra Bobato","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[97],"nb":[43]},{"nome":"Cristina Skorupski","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[98],"nb":[44]},{"nome":"Alini Passos","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[99],"nb":[45]},{"nome":"Bruna Pereira","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[100],"nb":[46]},{"nome":"Sandra Olekseszyn","setor":"Rm","aba":"Rm","notas":[],"pc":[],"mo":[101],"nb":[]}];
+</script>
 <script>
 (() => {
   const KEY = 'leitor-patrimonio-v1';
   const $ = id => document.getElementById(id);
+  const TIPOS = { MO: ['mo', 'Monitor'], PC: ['pc', 'Computador'], NB: ['nb', 'Notebook'] };
+  const pad = n => String(n).padStart(5, '0');
+
+  // Índice: tipo + número -> pessoa
+  const owners = { mo: new Map(), pc: new Map(), nb: new Map() };
+  for (const p of INVENTARIO) for (const k of ['mo', 'pc', 'nb']) for (const n of p[k]) owners[k].set(n, p);
+
+  // ----- Tela de entrada -----
+  const gate = $('gate'), app = $('app');
+  const cnt = k => INVENTARIO.reduce((s, p) => s + p[k].length, 0);
+  const cards = [['Pessoas', INVENTARIO.length], ['Computadores', cnt('pc')], ['Monitores', cnt('mo')], ['Notebooks', cnt('nb')]];
+  $('stats-gate').innerHTML = cards.map(([l, n], i) =>
+    '<div class="glass on stat rise" style="animation-delay:' + (0.4 + i * 0.08).toFixed(2) + 's"><small>' + String(i + 1).padStart(2, '0') +
+    '</small><div><strong>' + n + '</strong><br><span>' + l + '</span></div></div>').join('');
+
+  function enter(){
+    gate.hidden = true; app.hidden = false;
+    try { sessionStorage.setItem('leitor-entrou', '1'); } catch {}
+    el.input.focus();
+  }
+  try { if (sessionStorage.getItem('leitor-entrou') === '1'){ gate.hidden = true; app.hidden = false; } } catch {}
+
+  const slide = $('slide'), thumb = $('thumb');
+  let sx = 0, sx0 = 0, sdrag = false, sPos = 0, moved = false;
+  const smax = () => slide.clientWidth - 44 - 12;
+  function setThumb(x, anim){ sPos = x; thumb.style.transition = anim ? 'transform .3s cubic-bezier(.22,1,.36,1)' : 'none'; thumb.style.transform = 'translateX(' + x + 'px)'; }
+  thumb.addEventListener('pointerdown', e => { thumb.setPointerCapture(e.pointerId); sdrag = true; moved = false; sx = e.clientX; sx0 = sPos; });
+  thumb.addEventListener('pointermove', e => { if (!sdrag) return; moved = true; setThumb(Math.min(Math.max(0, sx0 + e.clientX - sx), smax()), false); });
+  const sEnd = () => { if (!sdrag) return; sdrag = false;
+    if (sPos > smax() * 0.85){ setThumb(smax(), true); setTimeout(enter, 220); } else setThumb(0, true); };
+  thumb.addEventListener('pointerup', sEnd);
+  thumb.addEventListener('pointercancel', sEnd);
+  thumb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight'){ e.preventDefault(); enter(); } });
+  thumb.addEventListener('dblclick', enter);
+
+  // ----- Leitor -----
   const el = {
     form: $('form'), input: $('code'), list: $('list'), status: $('status'),
     total: $('total'), stats: $('stats'), btnCam: $('btnCam'), cam: $('cam'),
-    video: $('video'), btnCsv: $('btnCsv'), btnClear: $('btnClear')
+    video: $('video'), btnCsv: $('btnCsv'), btnClear: $('btnClear'), result: $('result')
   };
-
-  // Cada leitura é um registro { code, ts, origem }. Repetições são permitidas e contadas.
   let entries = load();
   let camControls = null, camOn = false, recent = new Map();
 
-  function load(){
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-    catch { return []; }
-  }
-  function save(){
-    try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch {}
-  }
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch {} }
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
 
-  function setStatus(msg, kind = ''){
-    el.status.textContent = msg;
-    el.status.className = 'status ' + kind;
+  // "MO 00133" ou "MO00133" -> { tipo:'mo', nome:'Monitor', num:133, label:'MO 00133' }
+  function parse(code){
+    const m = /^([A-Z]{2})\s*0*(\d+)$/.exec(code);
+    if (!m) return null;
+    const t = TIPOS[m[1]];
+    return { prefixo: m[1], tipo: t && t[0], nome: t ? t[1] : null, num: parseInt(m[2], 10) };
+  }
+  function lookup(code){
+    const p = parse(code);
+    if (!p || !p.tipo) return { p, dono: null };
+    return { p, dono: owners[p.tipo].get(p.num) || null };
+  }
+  const labelOf = (pref, n) => pref + ' ' + pad(n);
+
+  function setStatus(msg, kind = ''){ el.status.textContent = msg; el.status.className = 'status ' + kind; }
+
+  function showResult(code){
+    const { p, dono } = lookup(code);
+    el.result.hidden = false;
+    el.result.className = 'result' + (dono ? '' : ' miss');
+    el.result.replaceChildren();
+    const add = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = txt; el.result.appendChild(n); return n; };
+    add('p', 'scanned', code);
+    if (!dono){
+      add('p', 'who', !p ? 'Código fora do padrão' : !p.tipo ? 'Tipo "' + p.prefixo + '" não reconhecido' : 'Não encontrado no inventário');
+      add('p', 'where', !p ? 'Use o formato MO 00133, PC 00004 ou NB 00013.' :
+        !p.tipo ? 'Tipos conhecidos: MO (monitor), PC (computador), NB (notebook).' :
+        p.nome + ' número ' + p.num + ' não está com ninguém na planilha.');
+      return;
+    }
+    add('p', 'who', dono.nome);
+    add('p', 'where', dono.setor);
+    const dl = document.createElement('dl'); dl.className = 'eq';
+    for (const [pref, k, nome] of [['PC', 'pc', 'Computador'], ['MO', 'mo', 'Monitor'], ['NB', 'nb', 'Notebook']]){
+      if (!dono[k].length) continue;
+      const dt = document.createElement('dt'); dt.textContent = nome + (dono[k].length > 1 ? 's' : '');
+      const dd = document.createElement('dd');
+      dono[k].forEach((n, i) => {
+        if (i) dd.append(', ');
+        const s = document.createElement('span');
+        s.textContent = labelOf(pref, n);
+        if (p.tipo === k && p.num === n) s.className = 'hit';
+        dd.appendChild(s);
+      });
+      dl.append(dt, dd);
+    }
+    for (const nota of dono.notas){
+      const dt = document.createElement('dt'); dt.textContent = nota.split(':')[0];
+      const dd = document.createElement('dd'); dd.textContent = nota.split(':').slice(1).join(':').trim();
+      dl.append(dt, dd);
+    }
+    el.result.appendChild(dl);
   }
 
   function groups(){
     const m = new Map();
     for (const e of entries){
       const g = m.get(e.code) || { code: e.code, count: 0, first: e.ts, last: e.ts };
-      g.count++;
-      g.first = Math.min(g.first, e.ts);
-      g.last = Math.max(g.last, e.ts);
+      g.count++; g.first = Math.min(g.first, e.ts); g.last = Math.max(g.last, e.ts);
       m.set(e.code, g);
     }
     return [...m.values()].sort((a, b) => b.last - a.last);
   }
-
-  const fmt = ts => new Date(ts).toLocaleString('pt-BR', {
-    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-  });
+  const fmt = ts => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
   function render(){
     const gs = groups();
@@ -195,7 +347,6 @@
     el.total.textContent = entries.length + (entries.length === 1 ? ' leitura' : ' leituras');
     el.stats.textContent = gs.length + (gs.length === 1 ? ' código diferente' : ' códigos diferentes') +
       (repeated ? ' · ' + repeated + ' repetido' + (repeated > 1 ? 's' : '') : '');
-
     el.list.replaceChildren();
     if (!gs.length){
       const li = document.createElement('li');
@@ -207,67 +358,54 @@
     for (const g of gs){
       const li = document.createElement('li');
       li.className = 'row';
-
       const code = document.createElement('div');
       code.className = 'code';
-      code.textContent = g.code;
+      code.append(g.code);
       if (g.count > 1){
         const b = document.createElement('span');
-        b.className = 'badge';
-        b.textContent = '×' + g.count;
-        b.title = 'Lido ' + g.count + ' vezes';
+        b.className = 'badge'; b.textContent = '×' + g.count; b.title = 'Lido ' + g.count + ' vezes';
         code.appendChild(b);
       }
-
+      const dono = lookup(g.code).dono;
+      const who = document.createElement('span');
+      who.className = 'owner';
+      who.textContent = dono ? dono.nome + ' · ' + dono.setor : 'Sem dono na planilha';
+      code.appendChild(who);
       const meta = document.createElement('div');
       meta.className = 'meta';
-      meta.textContent = g.count > 1
-        ? 'Última ' + fmt(g.last) + ' · primeira ' + fmt(g.first)
-        : 'Lido em ' + fmt(g.last);
-
+      meta.textContent = g.count > 1 ? 'Última ' + fmt(g.last) + ' · primeira ' + fmt(g.first) : 'Lido em ' + fmt(g.last);
       const del = document.createElement('button');
-      del.className = 'btn small ghost';
-      del.type = 'button';
-      del.textContent = 'Remover';
+      del.className = 'btn small ghost'; del.type = 'button'; del.textContent = 'Remover';
       del.setAttribute('aria-label', 'Remover ' + g.code);
       del.addEventListener('click', () => removeCode(g.code));
-
       li.append(code, meta, del);
       el.list.appendChild(li);
     }
   }
 
   function addCode(raw, origin){
-    const code = norm(raw);
-    if (!code){
-      setStatus('Digite ou escaneie um código.', 'error');
-      return false;
-    }
+    let code = norm(raw);
+    if (!code){ setStatus('Digite ou escaneie um código.', 'error'); return false; }
+    const pp = parse(code);
+    if (pp && pp.tipo) code = labelOf(pp.prefixo, pp.num);
     const before = entries.filter(e => e.code === code).length;
     entries.push({ code, ts: Date.now(), origem: origin });
-    save();
-    render();
-    if (before > 0){
-      setStatus(code + ' já tinha sido lido ' + before + (before > 1 ? ' vezes' : ' vez') + '. Registrado de novo.', 'warn');
-    } else {
-      setStatus('Registrado: ' + code, 'ok');
-    }
+    save(); render(); showResult(code);
+    if (before > 0) setStatus(code + ' já tinha sido lido ' + before + (before > 1 ? ' vezes' : ' vez') + '. Registrado de novo.', 'warn');
+    else setStatus('Registrado: ' + code, 'ok');
     return true;
   }
 
   function removeCode(code){
     entries = entries.filter(e => e.code !== code);
-    save();
-    render();
+    save(); render(); el.result.hidden = true;
     setStatus('Removido: ' + code, '');
     el.input.focus();
   }
 
   el.form.addEventListener('submit', ev => {
     ev.preventDefault();
-    if (addCode(el.input.value, 'teclado')){
-      el.input.value = '';
-    }
+    if (addCode(el.input.value, 'teclado')) el.input.value = '';
     el.input.focus();
   });
 
@@ -283,70 +421,49 @@
     if (navigator.vibrate) navigator.vibrate(60);
   }
 
-  // ----- Câmera (ZXing: iPhone, Android, computador) -----
   async function openCam(){
-    if (typeof ZXing === 'undefined'){
-      setStatus('Não carregou o leitor de código. Verifique a internet e tente de novo.', 'error');
-      return;
-    }
+    if (typeof ZXing === 'undefined'){ setStatus('Não carregou o leitor de código. Verifique a internet e tente de novo.', 'error'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      setStatus('Este navegador não permite usar a câmera. Use o Safari (iPhone) ou o Chrome (Android).', 'error');
-      return;
+      setStatus('Este navegador não permite usar a câmera. Use o Safari (iPhone) ou o Chrome (Android).', 'error'); return;
     }
     try {
-      el.cam.hidden = false;
-      camOn = true;
+      el.cam.hidden = false; camOn = true;
       el.btnCam.textContent = 'Fechar câmera';
       el.btnCam.setAttribute('aria-expanded', 'true');
       setStatus('Aponte a câmera para a etiqueta.', '');
       const reader = new ZXing.BrowserMultiFormatReader();
       camControls = await reader.decodeFromConstraints(
-        { video: { facingMode: { ideal: 'environment' } }, audio: false },
-        el.video,
+        { video: { facingMode: { ideal: 'environment' } }, audio: false }, el.video,
         (result) => {
           if (!result) return;
           const code = norm(result.getText());
           const last = recent.get(code) || 0;
-          if (code && Date.now() - last > 2000){ // evita registrar a mesma etiqueta várias vezes
+          if (code && Date.now() - last > 2000){
             recent.set(code, Date.now());
             addCode(code, 'câmera');
             beep();
           }
-        }
-      );
+        });
     } catch (e){
       stopCam();
       const negado = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-      setStatus(negado
-        ? 'Permissão da câmera negada. Libere a câmera nas configurações do navegador.'
-        : 'Não foi possível abrir a câmera.', 'error');
+      setStatus(negado ? 'Permissão da câmera negada. Libere a câmera nas configurações do navegador.' : 'Não foi possível abrir a câmera.', 'error');
     }
   }
-
   function stopCam(){
     if (camControls){ try { camControls.stop(); } catch {} }
-    camControls = null;
-    camOn = false;
-    el.cam.hidden = true;
+    camControls = null; camOn = false; el.cam.hidden = true;
     el.btnCam.textContent = 'Abrir câmera';
     el.btnCam.setAttribute('aria-expanded', 'false');
   }
+  el.btnCam.addEventListener('click', () => { if (camOn){ stopCam(); el.input.focus(); } else openCam(); });
 
-  el.btnCam.addEventListener('click', () => {
-    if (camOn){
-      stopCam();
-      el.input.focus();
-    } else {
-      openCam();
-    }
-  });
-
-  // ----- Exportar e limpar -----
   el.btnCsv.addEventListener('click', () => {
     if (!entries.length){ setStatus('Nada para exportar ainda.', 'error'); return; }
-    const linhas = [['codigo', 'quantidade', 'primeira_leitura', 'ultima_leitura']];
+    const linhas = [['codigo', 'responsavel', 'setor', 'quantidade', 'primeira_leitura', 'ultima_leitura']];
     for (const g of groups()){
-      linhas.push([g.code, g.count, new Date(g.first).toLocaleString('pt-BR'), new Date(g.last).toLocaleString('pt-BR')]);
+      const d = lookup(g.code).dono;
+      linhas.push([g.code, d ? d.nome : '', d ? d.setor : '', g.count, new Date(g.first).toLocaleString('pt-BR'), new Date(g.last).toLocaleString('pt-BR')]);
     }
     const csv = '\uFEFF' + linhas.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
     navigator.clipboard.writeText(csv).then(
@@ -357,15 +474,11 @@
   el.btnClear.addEventListener('click', () => {
     if (!entries.length) return;
     if (!confirm('Apagar todas as ' + entries.length + ' leituras desta lista? Isso não pode ser desfeito.')) return;
-    entries = [];
-    save();
-    render();
-    setStatus('Lista limpa.', '');
-    el.input.focus();
+    entries = []; save(); render(); el.result.hidden = true;
+    setStatus('Lista limpa.', ''); el.input.focus();
   });
 
   window.addEventListener('pagehide', stopCam);
-
   render();
 })();
 </script>

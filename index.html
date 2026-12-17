@@ -511,6 +511,7 @@ const INVENTARIO = [{"nome":"Fernando","setor":"TI","aba":"TI","notas":[],"pc":[
             recent.set(code, Date.now());
             addCode(code, 'câmera');
             beep();
+            el.result.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         });
     } catch (e){

@@ -259,6 +259,8 @@
 
   <div class="actions rise" style="animation-delay:.4s">
     <button class="btn" type="button" id="btnCam" aria-expanded="false" aria-controls="cam">Abrir câmera</button>
+    <button class="btn" type="button" id="btnFoto">Tirar foto da etiqueta</button>
+    <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
   </div>
 
   <div class="cam" id="cam" hidden>
@@ -532,6 +534,28 @@ const INVENTARIO = [{"nome":"Fernando","setor":"TI","aba":"TI","notas":[],"pc":[
     el.btnCam.setAttribute('aria-expanded', 'false');
   }
   el.btnCam.addEventListener('click', () => { if (camOn){ stopCam(); el.input.focus(); } else openCam(); });
+
+  // Plano B: se a câmera ao vivo não ler, tira uma foto da etiqueta e lê a imagem.
+  const fotoInput = $('fotoInput');
+  $('btnFoto').addEventListener('click', () => fotoInput.click());
+  fotoInput.addEventListener('change', async () => {
+    const file = fotoInput.files && fotoInput.files[0];
+    fotoInput.value = '';
+    if (!file) return;
+    if (typeof ZXing === 'undefined'){ setStatus('Não carregou o leitor de código. Verifique a internet e tente de novo.', 'error'); return; }
+    setStatus('Lendo a foto...', '');
+    const url = URL.createObjectURL(file);
+    try {
+      const reader = new ZXing.BrowserMultiFormatReader();
+      const result = await reader.decodeFromImageUrl(url);
+      addCode(norm(result.getText()), 'foto');
+      beep();
+    } catch (e) {
+      setStatus('Não consegui ler o código nesta foto. Tente de mais perto, com boa luz e o código inteiro na imagem.', 'error');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
 
   el.btnCsv.addEventListener('click', () => {
     if (!entries.length){ setStatus('Nada para exportar ainda.', 'error'); return; }

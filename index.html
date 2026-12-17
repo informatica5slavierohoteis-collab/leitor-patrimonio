@@ -14,52 +14,78 @@
 <meta name="apple-mobile-web-app-title" content="Patrimônio">
 <style>
   :root{
-    --bg:#0e0f0c;
-    --surface:#16180f;
-    --raised:#1d2016;
-    --line:#2c3024;
-    --text:#f3f2ea;
-    --muted:#a4a798;
-    --accent:#f5c400;
+    --text:#ffffff;
+    --muted:rgba(255,255,255,.7);
+    --accent:#f3e27a;
     --accent-ink:#17150a;
-    --danger:#ff8a78;
-    --ok:#9fdca6;
-    --r:12px;
+    --danger:#ffb3a6;
+    --ok:#c9f2cc;
+    --r:24px;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);
-    font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  html{background:#8a9aaa}
+  html,body{margin:0;color:var(--text);text-shadow:0 1px 2px rgba(0,0,0,.25);
+    font:16px/1.45 'Helvetica Now Var','Helvetica Neue',Helvetica,Arial,sans-serif;
     -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
   ::selection{background:var(--accent);color:var(--accent-ink)}
-  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  :focus-visible{outline:2px solid #fff;outline-offset:3px}
   ::-webkit-scrollbar{width:10px}
-  ::-webkit-scrollbar-track{background:var(--bg)}
-  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid var(--bg)}
-  body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+  body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;position:relative;isolation:isolate}
+  /* Fundo: foto desfocada + véu #8a9aaa a 30% */
+  body::before{content:'';position:fixed;inset:-40px;z-index:-2;
+    background:#8a9aaa url('https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260704_143500_a76b8e64-2c69-4683-80e7-2bb060a921d6.png&w=1280&q=85') center/cover no-repeat;
+    filter:blur(12px);transform:scale(1.1)}
+  body::after{content:'';position:fixed;inset:0;z-index:-1;background:rgba(138,154,170,.3)}
+
+  /* Vidro líquido (mesmo estilo do quiz) */
+  .glass{position:relative;background:rgba(255,255,255,.01);background-blend-mode:luminosity;
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 1px 1px rgba(255,255,255,.1)}
+  .glass::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.4px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.15) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.15) 80%,rgba(255,255,255,.45) 100%);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box exclude,linear-gradient(#fff 0 0);mask-composite:exclude}
+  .glass-selected{position:relative;background:rgba(255,255,255,.12);background-blend-mode:luminosity;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 2px rgba(255,255,255,.2)}
+  .glass-selected::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.4px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.25) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25) 80%,rgba(255,255,255,.6) 100%);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box exclude,linear-gradient(#fff 0 0);mask-composite:exclude}
+  .fade-up{animation:fade-up .5s cubic-bezier(.22,1,.36,1) both}
+  @keyframes fade-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @media (prefers-reduced-motion:reduce){.fade-up{animation:none}}
   main{width:100%;max-width:640px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
 
   header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
   h1{font-size:1.5rem;letter-spacing:-.02em;line-height:1.15;margin:0 0 4px;font-weight:700}
   .sub{color:var(--muted);margin:0}
 
-  .btn{font:inherit;font-weight:600;min-height:48px;padding:0 16px;border-radius:var(--r);
-    border:1px solid var(--line);background:var(--raised);color:var(--text);cursor:pointer;
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
-  .btn:hover{border-color:#4a5040}
+  .btn{font:inherit;font-weight:600;min-height:52px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;color:var(--text);
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;
+    background:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.2);position:relative;transition:background .2s ease}
+  .btn::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.4px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.25) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25) 80%,rgba(255,255,255,.6) 100%);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box exclude,linear-gradient(#fff 0 0);mask-composite:exclude}
+  .btn:hover{background:rgba(255,255,255,.2)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-  .btn.primary:hover{filter:brightness(1.06)}
-  .btn.ghost{background:transparent}
+  .btn.primary{background:rgba(243,226,122,.45);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(255,255,255,.3)}
+  .btn.primary:hover{background:rgba(243,226,122,.5)}
+  .btn.ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+  .btn.ghost::before{display:none}
   .btn.danger{color:var(--danger)}
-  .btn.small{min-height:44px;padding:0 12px;font-size:.9375rem}
+  .btn.small{min-height:44px;padding:0 16px;font-size:.9375rem}
 
   form.entry{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:12px}
-  input[type=text]{font:inherit;font-size:1.125rem;min-height:56px;padding:0 16px;border-radius:var(--r);
-    border:1px solid var(--line);background:var(--surface);color:var(--text);width:100%;
+  input[type=text]{font:inherit;font-size:1.125rem;min-height:56px;padding:0 20px;border-radius:999px;border:0;
+    background:rgba(255,255,255,.12);color:var(--text);width:100%;outline:none;
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     font-variant-numeric:tabular-nums;letter-spacing:.02em}
-  input[type=text]::placeholder{color:var(--muted);opacity:1}
-  input[type=text]:focus{border-color:var(--accent);outline:none}
-  input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+  input[type=text]::placeholder{color:rgba(255,255,255,.7);opacity:1}
+  input[type=text]:focus{background:rgba(255,255,255,.2)}
+  input[type=text]:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 
   .status{min-height:24px;margin:0 0 12px;font-size:.9375rem;color:var(--muted)}
@@ -72,22 +98,21 @@
   .cam .aim{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--accent);transform:translateY(-1px)}
   .cam[hidden]{display:none}
 
-  .summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
-    padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:4px}
-  .summary strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
-  .summary span{color:var(--muted);font-size:.9375rem}
+  .summary{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:4px 4px 14px}
+  .summary strong{font-size:2rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .summary span{color:var(--muted);font-size:.9375rem;text-align:right}
 
-  ul.list{list-style:none;margin:0;padding:0}
-  li.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;
-    padding:14px 0;border-bottom:1px solid var(--line)}
+  ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  li.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:16px 18px;border-radius:var(--r)}
   .code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:1.25rem;font-weight:600;
     letter-spacing:.02em;font-variant-numeric:tabular-nums;word-break:break-all}
   .meta{grid-column:1;color:var(--muted);font-size:.875rem;font-variant-numeric:tabular-nums}
-  .badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent);
-    color:var(--accent-ink);font-size:.8125rem;font-weight:700;vertical-align:middle;font-family:system-ui,sans-serif}
+  .badge{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:rgba(243,226,122,.85);
+    color:var(--accent-ink);font-size:.8125rem;font-weight:700;vertical-align:middle;font-family:inherit}
   li.row .btn{grid-column:2;grid-row:1 / span 2}
 
-  .empty{padding:36px 8px;text-align:center;color:var(--muted);border-bottom:1px solid var(--line)}
+  .empty{padding:40px 16px;text-align:center;color:var(--muted);border-radius:var(--r);
+    border:1px dashed rgba(255,255,255,.4)}
   .empty strong{display:block;color:var(--text);font-size:1.0625rem;margin-bottom:4px}
 
   footer.bottom{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:20px}
@@ -200,14 +225,14 @@
     el.list.replaceChildren();
     if (!gs.length){
       const li = document.createElement('li');
-      li.className = 'empty';
+      li.className = 'empty glass';
       li.innerHTML = '<strong>Nenhum código lido ainda</strong>Digite no campo acima ou abra a câmera.';
       el.list.appendChild(li);
       return;
     }
     for (const g of gs){
       const li = document.createElement('li');
-      li.className = 'row';
+      li.className = 'row glass';
 
       const code = document.createElement('div');
       code.className = 'code';

@@ -295,6 +295,8 @@
       <input type="text" id="ed-pc"></label>
     <label class="pergunta">Monitor (número, ex.: 1)
       <input type="text" id="ed-mo"></label>
+    <label class="pergunta">Observação (opcional)
+      <input type="text" id="ed-obs"></label>
     <div class="actions">
       <button class="btn primary" type="button" id="ed-gerar">Cadastrar etiqueta</button>
       <button class="btn ghost" type="button" id="ed-fechar">Fechar</button>
@@ -662,7 +664,7 @@ function lerInventario(texto){
   const CAMPOS_EQUIP = { nb: 'ed-nb', pc: 'ed-pc', mo: 'ed-mo' };
   function abrirEditor(){
     $('editor').hidden = false;
-    for (const id of ['ed-nome', 'ed-setor', 'ed-nb', 'ed-pc', 'ed-mo']) $(id).value = '';
+    for (const id of ['ed-nome', 'ed-setor', 'ed-nb', 'ed-pc', 'ed-mo', 'ed-obs']) $(id).value = '';
     // Se a última etiqueta lida não existe no inventário, já preenche o campo dela.
     const p = ultimoCodigo ? parse(ultimoCodigo) : null;
     if (p && p.tipo && !lookup(ultimoCodigo).dono) $(CAMPOS_EQUIP[p.tipo]).value = String(p.num);
@@ -693,7 +695,8 @@ function lerInventario(texto){
       $('ed-ajuda').textContent = 'Preencha pelo menos um item (Notebook, Computador ou Monitor), ou escreva Pessoal.';
       return;
     }
-    $('ed-saida').value = [nome, setor, pc, mo, nb, ''].map(csvCampo).join(',');
+    const obs = $('ed-obs').value.trim();
+    $('ed-saida').value = [nome, setor, pc, mo, nb, '', obs].map(csvCampo).join(',');
     $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se algum número já estava com outra pessoa, apague ele na linha antiga.';
   }
   $('btnEditar').addEventListener('click', abrirEditor);

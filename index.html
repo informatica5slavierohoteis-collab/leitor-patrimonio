@@ -234,11 +234,19 @@
     <p class="lead" id="login-msg"></p>
     <button class="btn primary" type="button" id="btnLogin" style="margin-top:24px">Entrar com a Microsoft</button>
     <form id="loginSenha" hidden autocomplete="off" style="margin-top:24px">
-      <label class="pergunta">Usuário<input type="text" id="ls-usuario" autocapitalize="none" spellcheck="false"></label>
+      <label class="pergunta">Login<input type="text" id="ls-usuario" autocapitalize="none" spellcheck="false"></label>
       <label class="pergunta">Senha<input type="password" id="ls-senha"></label>
       <button class="btn primary" type="submit" style="width:100%">Entrar</button>
-      <p class="meta" id="ls-msg" style="color:#fff;margin-top:12px"></p>
+      <button class="btn small" type="button" id="ls-abrir-criar" style="width:100%;margin-top:12px">Criar usuário e senha</button>
     </form>
+    <form id="criarConta" hidden autocomplete="off" style="margin-top:24px">
+      <label class="pergunta">Novo usuário<input type="text" id="nc-usuario" autocapitalize="none" spellcheck="false"></label>
+      <label class="pergunta">Nova senha (mínimo 4 caracteres)<input type="password" id="nc-senha"></label>
+      <label class="pergunta">Repita a senha<input type="password" id="nc-senha2"></label>
+      <button class="btn primary" type="submit" style="width:100%">Criar e entrar</button>
+      <button class="btn small" type="button" id="nc-voltar" style="width:100%;margin-top:12px">Voltar</button>
+    </form>
+    <p class="meta" id="ls-msg" style="color:#fff;margin-top:12px"></p>
   </div>
 </section>
 <section id="gate" aria-label="Entrada">
@@ -436,10 +444,9 @@ function lerInventario(texto){
     try { sessionStorage.setItem('leitor-entrou', '1'); } catch {}
     el.input.focus();
   }
-  // Com usuário e senha configurados, nada aparece antes do login.
+  // Sem login da Microsoft, nada aparece antes do usuário e senha.
   const acessoBloqueado = () => {
-    const a = window.ACESSO_SENHA || {};
-    if (!(a.usuario && a.senhaHash)) return false;
+    if ((window.LOGIN_CONFIG || {}).clientId) return false;
     try { return sessionStorage.getItem('leitor-acesso') !== '1'; } catch { return true; }
   };
   const mostrarPosLogin = () => {
@@ -658,48 +665,86 @@ function lerInventario(texto){
     const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
     return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   }
+  const CONTA_KEY = 'leitor-conta';
+  function contaLocal(){
+    try { return JSON.parse(localStorage.getItem(CONTA_KEY) || 'null'); } catch { return null; }
+  }
+  // Confere usuário e senha contra a conta do config.js e a conta criada neste aparelho.
+  async function verificarSenha(usuario, senha){
+    const u = String(usuario).trim().toLowerCase();
+    const h = await sha256Hex(SAL_SENHA + senha);
+    const a = window.ACESSO_SENHA || {};
+    const contas = [];
+    if (a.usuario && a.senhaHash) contas.push(a);
+    const loc = contaLocal(); if (loc) contas.push(loc);
+    const c = contas.find(x => String(x.usuario).trim().toLowerCase() === u && x.senhaHash === h);
+    return c ? c.usuario : null;
+  }
+  function mostrarTela(qual){
+    $('loginSenha').hidden = qual !== 'entrar';
+    $('criarConta').hidden = qual !== 'criar';
+    $('btnLogin').hidden = true;
+    $('ls-msg').textContent = '';
+  }
+  function entrouComConta(nome){
+    try { sessionStorage.setItem('leitor-acesso', '1'); } catch {}
+    usuarioAtual = nome;
+    $('login').hidden = true;
+    mostrarPosLogin();
+  }
   function mostrarLoginSenha(){
     gate.hidden = true; app.hidden = true;
     $('login').hidden = false;
-    $('login-titulo').textContent = 'Entre com seu usuário e senha';
-    $('login-texto').textContent = 'Use o usuário e a senha da TI para abrir o leitor.';
-    $('btnLogin').hidden = true;
-    $('loginSenha').hidden = false;
+    $('login-titulo').textContent = 'Entre com seu login';
+    $('login-texto').textContent = 'Use o usuário e a senha para abrir o leitor.';
+    mostrarTela('entrar');
     $('ls-usuario').focus();
+    $('ls-abrir-criar').onclick = () => { mostrarTela('criar'); $('nc-usuario').focus(); };
+    $('nc-voltar').onclick = () => mostrarTela('entrar');
     $('loginSenha').onsubmit = async ev => {
       ev.preventDefault();
-      const acesso = window.ACESSO_SENHA || {};
-      const usuarioOk = $('ls-usuario').value.trim().toLowerCase() === String(acesso.usuario).trim().toLowerCase();
-      const senhaOk = (await sha256Hex(SAL_SENHA + $('ls-senha').value)) === acesso.senhaHash;
-      if (usuarioOk && senhaOk){
-        try { sessionStorage.setItem('leitor-acesso', '1'); } catch {}
-        usuarioAtual = acesso.usuario;
-        $('login').hidden = true;
-        $('ls-senha').value = '';
-        mostrarPosLogin();
-      } else {
-        $('ls-msg').textContent = 'Usuário ou senha incorretos.';
-        $('ls-senha').value = '';
-      }
+      const nome = await verificarSenha($('ls-usuario').value, $('ls-senha').value);
+      $('ls-senha').value = '';
+      if (nome) return entrouComConta(nome);
+      $('ls-msg').textContent = 'Login ou senha incorretos.';
+    };
+    $('criarConta').onsubmit = async ev => {
+      ev.preventDefault();
+      const u = $('nc-usuario').value.trim(), s1 = $('nc-senha').value, s2 = $('nc-senha2').value;
+      const msg = t => { $('ls-msg').textContent = t; };
+      if (!u) return msg('Escreva um usuário.');
+      if (s1.length < 4) return msg('A senha precisa ter pelo menos 4 caracteres.');
+      if (s1 !== s2) return msg('As senhas não são iguais.');
+      if (contaLocal()) return msg('Já existe um usuário neste aparelho. Entre com ele.');
+      const a = window.ACESSO_SENHA || {};
+      if (a.usuario && String(a.usuario).trim().toLowerCase() === u.toLowerCase()) return msg('Esse usuário já existe.');
+      const senhaHash = await sha256Hex(SAL_SENHA + s1);
+      try { localStorage.setItem(CONTA_KEY, JSON.stringify({ usuario: u, senhaHash })); }
+      catch { return msg('Não consegui salvar neste aparelho. Verifique se o navegador permite armazenamento.'); }
+      $('nc-senha').value = ''; $('nc-senha2').value = '';
+      entrouComConta(u);
     };
   }
   async function iniciarLogin(){
-    const acesso = window.ACESSO_SENHA || {};
-    if (acesso.usuario && acesso.senhaHash){
-      let liberado = false;
-      try { liberado = sessionStorage.getItem('leitor-acesso') === '1'; } catch {}
-      if (liberado){ usuarioAtual = acesso.usuario; mostrarPosLogin(); return true; }
-      mostrarLoginSenha();
-      return false;
-    }
-    if (location.search.includes('previa=login')){
+    if (location.search.includes('previa=login') && !(window.LOGIN_CONFIG || {}).clientId){
       // Prévia só para visualizar a tela de login (não ativa o login).
       $('login').hidden = false;
       $('btnLogin').disabled = true;
       $('login-msg').textContent = 'Prévia: o login ainda não está ativo.';
       return false;
     }
-    if (!CONFIG_LOGIN.clientId || typeof msal === 'undefined') return true; // sem login configurado: abre como antes
+    if (!(window.LOGIN_CONFIG || {}).clientId){
+      let liberado = false;
+      try { liberado = sessionStorage.getItem('leitor-acesso') === '1'; } catch {}
+      if (liberado){ mostrarPosLogin(); return true; }
+      mostrarLoginSenha();
+      return false;
+    }
+    if (!CONFIG_LOGIN.clientId || typeof msal === 'undefined'){
+      $('login').hidden = false;
+      $('login-msg').textContent = 'Não consegui carregar o login da Microsoft. Recarregue a página.';
+      return false;
+    }
     msalApp = new msal.PublicClientApplication({
       auth: {
         clientId: CONFIG_LOGIN.clientId,

@@ -276,21 +276,25 @@
   <div class="actions rise" style="animation-delay:.4s">
     <button class="btn" type="button" id="btnCam" aria-expanded="false" aria-controls="cam">Abrir câmera</button>
     <button class="btn" type="button" id="btnFoto">Tirar foto da etiqueta</button>
-    <button class="btn" type="button" id="btnEditar">Editar etiqueta</button>
+    <button class="btn" type="button" id="btnEditar">Criar etiqueta</button>
     <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
   </div>
 
 
 
-  <section class="result" id="editor" hidden aria-label="Editar etiqueta">
-    <p class="who">Editar etiqueta</p>
-    <p class="where">Responda as perguntas e copie a linha gerada.</p>
-    <label class="pergunta">Qual é a etiqueta? (ex.: NB 00058)
-      <input type="text" id="ed-etiqueta" autocapitalize="characters" spellcheck="false"></label>
-    <label class="pergunta">Qual é o nome completo da pessoa? (deixe vazio se não tiver dono)
+  <section class="result" id="editor" hidden aria-label="Criar etiqueta">
+    <p class="who">Criar etiqueta</p>
+    <p class="where">Preencha o que a pessoa tem. Deixe em branco o que ela não tem. Se for item pessoal, escreva Pessoal.</p>
+    <label class="pergunta">Nome da pessoa (vazio = Sem dono)
       <input type="text" id="ed-nome"></label>
-    <label class="pergunta">Qual é o setor? (ex.: TI, Rh, Financeiro)
+    <label class="pergunta">Setor (ex.: TI, Rh, Financeiro)
       <input type="text" id="ed-setor"></label>
+    <label class="pergunta">Notebook (número, ex.: 58)
+      <input type="text" id="ed-nb"></label>
+    <label class="pergunta">Computador (número, ex.: 4)
+      <input type="text" id="ed-pc"></label>
+    <label class="pergunta">Monitor (número, ex.: 1)
+      <input type="text" id="ed-mo"></label>
     <div class="actions">
       <button class="btn primary" type="button" id="ed-gerar">Gerar linha</button>
       <button class="btn" type="button" id="ed-copiar">Copiar linha</button>
@@ -656,28 +660,42 @@ function lerInventario(texto){
   });
 
   // ----- Editar etiqueta: gera a linha para colar no inventario.csv -----
+  const CAMPOS_EQUIP = { nb: 'ed-nb', pc: 'ed-pc', mo: 'ed-mo' };
   function abrirEditor(){
     $('editor').hidden = false;
-    $('ed-etiqueta').value = ultimoCodigo;
-    $('ed-nome').value = ''; $('ed-setor').value = ''; $('ed-saida').value = '';
-    $('ed-ajuda').textContent = '';
+    for (const id of ['ed-nome', 'ed-setor', 'ed-nb', 'ed-pc', 'ed-mo']) $(id).value = '';
+    // Se a última etiqueta lida não existe no inventário, já preenche o campo dela.
+    const p = ultimoCodigo ? parse(ultimoCodigo) : null;
+    if (p && p.tipo && !lookup(ultimoCodigo).dono) $(CAMPOS_EQUIP[p.tipo]).value = String(p.num);
+    $('ed-saida').value = ''; $('ed-ajuda').textContent = '';
     $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    $('ed-etiqueta').focus();
+    $('ed-nome').focus();
   }
   const csvCampo = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  // "58", "00058", "58/59" ou "Pessoal". Vazio = nada. Qualquer outra coisa = inválido (null).
+  function campoEquip(v){
+    const s = String(v ?? '').trim();
+    if (!s) return '';
+    if (/^pessoal$/i.test(s)) return 'Pessoal';
+    const nums = s.split('/').map(x => x.replace(/\D/g, '')).filter(Boolean).map(x => String(parseInt(x, 10)));
+    return nums.length && nums.length === s.split('/').length ? nums.join('/') : null;
+  }
   function gerarLinha(){
-    const p = parse(norm($('ed-etiqueta').value));
-    if (!p || !p.tipo){
-      $('ed-saida').value = '';
-      $('ed-ajuda').textContent = 'Etiqueta inválida. Use o formato NB 00058, PC 00004 ou MO 00133.';
-      return;
-    }
     const nome = $('ed-nome').value.trim() || 'Sem dono';
     const setor = $('ed-setor').value.trim();
-    const col = { pc: '', mo: '', nb: '' };
-    col[p.tipo] = String(p.num);
-    $('ed-saida').value = [nome, setor, col.pc, col.mo, col.nb, ''].map(csvCampo).join(',');
-    $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se a etiqueta já estava com outra pessoa, apague o número dela na linha antiga.';
+    const pc = campoEquip($('ed-pc').value), mo = campoEquip($('ed-mo').value), nb = campoEquip($('ed-nb').value);
+    if (pc === null || mo === null || nb === null){
+      $('ed-saida').value = '';
+      $('ed-ajuda').textContent = 'Use só o número (ex.: 58) ou a palavra Pessoal.';
+      return;
+    }
+    if (!pc && !mo && !nb){
+      $('ed-saida').value = '';
+      $('ed-ajuda').textContent = 'Preencha pelo menos um item (Notebook, Computador ou Monitor), ou escreva Pessoal.';
+      return;
+    }
+    $('ed-saida').value = [nome, setor, pc, mo, nb, ''].map(csvCampo).join(',');
+    $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se algum número já estava com outra pessoa, apague ele na linha antiga.';
   }
   $('btnEditar').addEventListener('click', abrirEditor);
   $('ed-gerar').addEventListener('click', gerarLinha);

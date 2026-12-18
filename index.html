@@ -284,7 +284,7 @@
 
 
   <section class="result" id="editor" hidden aria-label="Cadastrar etiqueta">
-    <p class="who">Cadastrar etiqueta</p>
+    <p class="who" id="ed-titulo">Cadastrar etiqueta</p>
     <p class="where">Preencha o que a pessoa tem. Deixe em branco o que ela não tem. Se for item pessoal, escreva Pessoal.</p>
     <label class="pergunta">Nome da pessoa (vazio = Sem dono)
       <input type="text" id="ed-nome"></label>
@@ -476,6 +476,10 @@ function lerInventario(texto){
       dl.append(dt2, dd2);
     }
     el.result.appendChild(dl);
+    const bEd = document.createElement('button');
+    bEd.className = 'btn small'; bEd.type = 'button'; bEd.textContent = 'Editar nome';
+    bEd.addEventListener('click', () => abrirEditorPessoa(dono));
+    el.result.appendChild(bEd);
   }
 
   function groups(){
@@ -652,6 +656,8 @@ function lerInventario(texto){
   const CAMPOS_EQUIP = { nb: 'ed-nb', pc: 'ed-pc', mo: 'ed-mo' };
   function abrirEditor(){
     $('editor').hidden = false;
+    $('ed-titulo').textContent = 'Cadastrar etiqueta';
+    $('ed-ajuda').textContent = '';
     for (const id of ['ed-nome', 'ed-setor', 'ed-nb', 'ed-pc', 'ed-mo', 'ed-obs']) $(id).value = '';
     // Se a última etiqueta lida não existe no inventário, já preenche o campo dela.
     const p = ultimoCodigo ? parse(ultimoCodigo) : null;
@@ -659,6 +665,27 @@ function lerInventario(texto){
     $('ed-saida').value = ''; $('ed-ajuda').textContent = '';
     $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('ed-nome').focus();
+  }
+  // Abre o painel com os dados atuais da pessoa, para corrigir o nome (ou o resto).
+  function abrirEditorPessoa(dono){
+    abrirEditor();
+    $('ed-titulo').textContent = 'Editar pessoa';
+    $('ed-nome').value = dono.nome;
+    $('ed-setor').value = dono.setor;
+    $('ed-pc').value = dono.pc.join('/');
+    $('ed-mo').value = dono.mo.join('/');
+    $('ed-nb').value = dono.nb.join('/');
+    const outras = [];
+    for (const nota of dono.notas){
+      const [rot, ...resto] = nota.split(':');
+      const valor = resto.join(':').trim();
+      if (rot === 'Computador') $('ed-pc').value = valor;
+      else if (rot === 'Monitor') $('ed-mo').value = valor;
+      else if (rot === 'Notebook') $('ed-nb').value = valor;
+      else outras.push(nota);
+    }
+    $('ed-obs').value = outras.join('; ');
+    $('ed-ajuda').textContent = 'Corrija o que precisar e clique em Cadastrar etiqueta. Depois, no inventario.csv do GitHub, substitua a linha antiga dessa pessoa pela linha nova.';
   }
   const csvCampo = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   // "58", "00058", "58/59" ou "Pessoal". Vazio = nada. Qualquer outra coisa = inválido (null).

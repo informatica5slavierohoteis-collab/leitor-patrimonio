@@ -523,6 +523,13 @@ function lerInventario(texto){
       who.className = 'owner';
       who.textContent = dono ? dono.nome + ' · ' + dono.setor : 'Sem dono na planilha';
       code.appendChild(who);
+      if (dono){
+        const bEd = document.createElement('button');
+        bEd.className = 'btn small ghost'; bEd.type = 'button'; bEd.textContent = 'Editar nome';
+        bEd.style.cssText = 'min-height:36px;padding:0 10px;font-size:.8125rem;margin-top:6px;align-self:flex-start';
+        bEd.addEventListener('click', () => abrirEditorPessoa(dono));
+        code.appendChild(bEd);
+      }
       const meta = document.createElement('div');
       meta.className = 'meta';
       meta.textContent = g.count > 1 ? 'Última ' + fmt(g.last) + ' · primeira ' + fmt(g.first) : 'Lido em ' + fmt(g.last);

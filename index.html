@@ -198,6 +198,8 @@
   .summary{border-color:rgba(255,255,255,.22)}
   .pergunta{display:block;color:rgba(255,255,255,.8);font-size:.9375rem;margin:0 0 12px}
   #ed-saida{width:100%;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;padding:12px;font:inherit;font-family:ui-monospace,Consolas,monospace;font-size:.875rem;margin:4px 0 8px;resize:none}
+  .setores-grade{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+  .setor-pessoa{border-bottom:1px solid rgba(255,255,255,.18);padding:10px 0}
   #editor .meta{color:rgba(255,255,255,.7);font-size:.875rem;margin:0}
   li.row{border-bottom-color:rgba(255,255,255,.18)}
   .badge{background:#e6cf55;color:#1a170a}
@@ -262,6 +264,15 @@
   <div class="result" id="result" hidden aria-live="polite"></div>
   <p class="status" id="status" role="status" aria-live="polite"></p>
 
+  <section class="result" id="setores" hidden aria-label="Setores">
+    <p class="who" id="setores-titulo"></p>
+    <div id="setores-corpo"></div>
+    <div class="actions">
+      <button class="btn" type="button" id="setores-voltar" hidden>Voltar</button>
+      <button class="btn ghost" type="button" id="setores-fechar">Fechar</button>
+    </div>
+  </section>
+
   <div class="summary rise" style="animation-delay:.55s" aria-live="polite">
     <strong id="total">0 leituras</strong>
     <span id="stats"></span>
@@ -278,6 +289,7 @@
     <button class="btn" type="button" id="btnCam" aria-expanded="false" aria-controls="cam">Abrir câmera</button>
     <button class="btn" type="button" id="btnFoto">Tirar foto da etiqueta</button>
     <button class="btn" type="button" id="btnEditar">Cadastrar etiqueta</button>
+    <button class="btn" type="button" id="btnSetores">Setores</button>
     <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
   </div>
 
@@ -604,6 +616,81 @@ function lerInventario(texto){
     ultimoCodigo = '';
     return pessoas.length;
   }
+  // ----- Setores: escolhe o setor e vê as pessoas em páginas -----
+  const POR_PAGINA = 10;
+  let setorAtual = null, paginaAtual = 0;
+  function setoresDoInventario(){
+    const m = new Map();
+    for (const p of INVENTARIO){
+      const k = semAcento(p.setor);
+      if (!k) continue;
+      if (!m.has(k)) m.set(k, { nome: p.setor, pessoas: [] });
+      m.get(k).pessoas.push(p);
+    }
+    return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+  const botaoSimples = (texto, ativo, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = texto; b.disabled = !ativo; b.addEventListener('click', fn); return b; };
+  function abrirSetores(){
+    $('setores').hidden = false;
+    setorAtual = null;
+    desenharListaSetores();
+    $('setores').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function desenharListaSetores(){
+    const box = $('setores-corpo');
+    box.replaceChildren();
+    $('setores-titulo').textContent = 'Escolha um setor';
+    $('setores-voltar').hidden = true;
+    const grade = document.createElement('div');
+    grade.className = 'setores-grade';
+    for (const s of setoresDoInventario()){
+      grade.appendChild(botaoSimples(s.nome + ' (' + s.pessoas.length + ')', true, () => { setorAtual = s; paginaAtual = 0; desenharSetor(); }));
+    }
+    box.appendChild(grade);
+  }
+  function desenharSetor(){
+    const box = $('setores-corpo');
+    box.replaceChildren();
+    const s = setorAtual;
+    const total = Math.max(1, Math.ceil(s.pessoas.length / POR_PAGINA));
+    paginaAtual = Math.min(paginaAtual, total - 1);
+    $('setores-titulo').textContent = s.nome + ' · ' + s.pessoas.length + ' pessoa(s)';
+    $('setores-voltar').hidden = false;
+    const ini = paginaAtual * POR_PAGINA;
+    for (const p of s.pessoas.slice(ini, ini + POR_PAGINA)){
+      const bloco = document.createElement('div');
+      bloco.className = 'setor-pessoa';
+      const nome = document.createElement('p');
+      nome.className = 'who'; nome.style.fontSize = '1.0625rem'; nome.textContent = p.nome;
+      bloco.appendChild(nome);
+      const linhas = [];
+      for (const [k, pref, rot] of [['pc', 'PC', 'Computador'], ['mo', 'MO', 'Monitor'], ['nb', 'NB', 'Notebook']]){
+        for (const n of p[k]) linhas.push(rot + ': ' + labelOf(pref, n));
+      }
+      for (const nota of p.notas) linhas.push(nota);
+      if (!linhas.length) linhas.push('Sem equipamento cadastrado');
+      for (const t of linhas){
+        const e = document.createElement('p');
+        e.className = 'where'; e.style.margin = '0'; e.textContent = t;
+        bloco.appendChild(e);
+      }
+      box.appendChild(bloco);
+    }
+    const nav = document.createElement('div');
+    nav.className = 'actions';
+    const info = document.createElement('span');
+    info.className = 'meta';
+    info.textContent = 'Página ' + (paginaAtual + 1) + ' de ' + total;
+    nav.append(
+      botaoSimples('Anterior', paginaAtual > 0, () => { paginaAtual--; desenharSetor(); }),
+      info,
+      botaoSimples('Próxima', paginaAtual < total - 1, () => { paginaAtual++; desenharSetor(); }));
+    box.appendChild(nav);
+  }
+  $('btnSetores').addEventListener('click', abrirSetores);
+  $('setores-voltar').addEventListener('click', () => { setorAtual = null; desenharListaSetores(); });
+  $('setores-fechar').addEventListener('click', () => { $('setores').hidden = true; });
+
   // Busca pela etiqueta digitada: mostra quem está com ela (não entra na lista de leituras).
   el.form.addEventListener('submit', ev => {
     ev.preventDefault();

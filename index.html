@@ -297,7 +297,6 @@
       <input type="text" id="ed-mo"></label>
     <div class="actions">
       <button class="btn primary" type="button" id="ed-gerar">Gerar linha</button>
-      <button class="btn" type="button" id="ed-copiar">Copiar linha</button>
       <button class="btn ghost" type="button" id="ed-fechar">Fechar</button>
     </div>
     <textarea id="ed-saida" readonly rows="2" aria-label="Linha para o inventario.csv"></textarea>
@@ -700,13 +699,6 @@ function lerInventario(texto){
   $('btnEditar').addEventListener('click', abrirEditor);
   $('ed-gerar').addEventListener('click', gerarLinha);
   $('ed-fechar').addEventListener('click', () => { $('editor').hidden = true; });
-  $('ed-copiar').addEventListener('click', () => {
-    const t = $('ed-saida').value;
-    if (!t){ $('ed-ajuda').textContent = 'Gere a linha primeiro.'; return; }
-    navigator.clipboard.writeText(t).then(
-      () => { $('ed-ajuda').textContent = 'Linha copiada. Cole no fim do inventario.csv no GitHub.'; },
-      () => { $('ed-saida').select(); $('ed-ajuda').textContent = 'Não consegui copiar. Selecione o texto e copie manualmente.'; });
-  });
 
   window.addEventListener('pagehide', stopCam);
   async function carregar(){

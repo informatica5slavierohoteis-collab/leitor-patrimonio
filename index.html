@@ -261,6 +261,13 @@
   <div class="result" id="result" hidden aria-live="polite"></div>
   <p class="status" id="status" role="status" aria-live="polite"></p>
 
+  <div class="summary rise" style="animation-delay:.55s" aria-live="polite">
+    <strong id="total">0 leituras</strong>
+    <span id="stats"></span>
+  </div>
+
+  <ul class="list" id="list" aria-label="Códigos lidos"></ul>
+
   <form class="entry rise" style="animation-delay:.25s" id="form" autocomplete="off">
     <input type="text" id="code" name="code" placeholder="Código, ex.: MO 00133" aria-label="Código da etiqueta"
            autocapitalize="characters" spellcheck="false">
@@ -295,12 +302,6 @@
   </section>
 
 
-  <div class="summary rise" style="animation-delay:.55s" aria-live="polite">
-    <strong id="total">0 leituras</strong>
-    <span id="stats"></span>
-  </div>
-
-  <ul class="list" id="list" aria-label="Códigos lidos"></ul>
 
   <footer class="bottom rise" style="animation-delay:.7s">
     <div class="group">

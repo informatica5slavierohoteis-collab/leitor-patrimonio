@@ -232,6 +232,12 @@
     <h1>Entre com a conta da empresa</h1>
     <p class="lead" id="login-msg"></p>
     <button class="btn primary" type="button" id="btnLogin" style="margin-top:24px">Entrar com a Microsoft</button>
+    <form id="loginSenha" hidden autocomplete="off" style="margin-top:24px">
+      <label class="pergunta">Usuário<input type="text" id="ls-usuario" autocapitalize="none" spellcheck="false"></label>
+      <label class="pergunta">Senha<input type="password" id="ls-senha"></label>
+      <button class="btn primary" type="submit" style="width:100%">Entrar</button>
+      <p class="meta" id="ls-msg" style="color:#fff;margin-top:12px"></p>
+    </form>
   </div>
 </section>
 <section id="gate" aria-label="Entrada">
@@ -633,7 +639,42 @@ function lerInventario(texto){
   // ----- Login da Microsoft (só quando config.js estiver preenchido) -----
   const CONFIG_LOGIN = window.LOGIN_CONFIG || {};
   let usuarioAtual = null, msalApp = null;
+  // Senha: guarda só o SHA-256 de "leitor-patrimonio:" + senha, nunca a senha.
+  const SAL_SENHA = 'leitor-patrimonio:';
+  async function sha256Hex(texto){
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  function mostrarLoginSenha(){
+    $('login').hidden = false;
+    $('btnLogin').hidden = true;
+    $('loginSenha').hidden = false;
+    $('ls-usuario').focus();
+    $('loginSenha').onsubmit = async ev => {
+      ev.preventDefault();
+      const acesso = window.ACESSO_SENHA || {};
+      const usuarioOk = $('ls-usuario').value.trim().toLowerCase() === String(acesso.usuario).trim().toLowerCase();
+      const senhaOk = (await sha256Hex(SAL_SENHA + $('ls-senha').value)) === acesso.senhaHash;
+      if (usuarioOk && senhaOk){
+        try { sessionStorage.setItem('leitor-acesso', '1'); } catch {}
+        usuarioAtual = acesso.usuario;
+        $('login').hidden = true;
+        $('ls-senha').value = '';
+      } else {
+        $('ls-msg').textContent = 'Usuário ou senha incorretos.';
+        $('ls-senha').value = '';
+      }
+    };
+  }
   async function iniciarLogin(){
+    const acesso = window.ACESSO_SENHA || {};
+    if (acesso.usuario && acesso.senhaHash){
+      let liberado = false;
+      try { liberado = sessionStorage.getItem('leitor-acesso') === '1'; } catch {}
+      if (liberado){ usuarioAtual = acesso.usuario; return true; }
+      mostrarLoginSenha();
+      return false;
+    }
     if (location.search.includes('previa=login')){
       // Prévia só para visualizar a tela de login (não ativa o login).
       $('login').hidden = false;

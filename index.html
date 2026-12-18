@@ -571,7 +571,7 @@ function lerInventario(texto){
   const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   // Mostra as pessoas de um setor e o que cada uma tem. Devolve quantas pessoas achou.
   function mostrarSetor(texto){
-    const alvo = semAcento(texto);
+    const alvo = semAcento(texto).replace(/^controle de /, '');
     let pessoas = INVENTARIO.filter(p => semAcento(p.setor) === alvo);
     if (!pessoas.length) pessoas = INVENTARIO.filter(p => semAcento(p.setor).includes(alvo));
     el.result.hidden = false;

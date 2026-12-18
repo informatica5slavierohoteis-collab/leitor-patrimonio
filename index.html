@@ -229,7 +229,8 @@
   <div class="gate-in">
     <div class="glass badge-pill">TI Slaviero Hotéis</div>
     <p class="lead">Leitor de patrimônio</p>
-    <h1>Entre com a conta da empresa</h1>
+    <h1 id="login-titulo">Entre com a conta da empresa</h1>
+    <p class="lead" id="login-texto"></p>
     <p class="lead" id="login-msg"></p>
     <button class="btn primary" type="button" id="btnLogin" style="margin-top:24px">Entrar com a Microsoft</button>
     <form id="loginSenha" hidden autocomplete="off" style="margin-top:24px">
@@ -435,7 +436,19 @@ function lerInventario(texto){
     try { sessionStorage.setItem('leitor-entrou', '1'); } catch {}
     el.input.focus();
   }
-  try { if (sessionStorage.getItem('leitor-entrou') === '1'){ gate.hidden = true; app.hidden = false; } } catch {}
+  // Com usuário e senha configurados, nada aparece antes do login.
+  const acessoBloqueado = () => {
+    const a = window.ACESSO_SENHA || {};
+    if (!(a.usuario && a.senhaHash)) return false;
+    try { return sessionStorage.getItem('leitor-acesso') !== '1'; } catch { return true; }
+  };
+  const mostrarPosLogin = () => {
+    let entrou = false;
+    try { entrou = sessionStorage.getItem('leitor-entrou') === '1'; } catch {}
+    gate.hidden = entrou; app.hidden = !entrou;
+  };
+  if (acessoBloqueado()){ gate.hidden = true; app.hidden = true; }
+  else { try { if (sessionStorage.getItem('leitor-entrou') === '1'){ gate.hidden = true; app.hidden = false; } } catch {} }
 
   const slide = $('slide'), thumb = $('thumb');
   let sx = 0, sx0 = 0, sdrag = false, sPos = 0, moved = false;
@@ -646,7 +659,10 @@ function lerInventario(texto){
     return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   }
   function mostrarLoginSenha(){
+    gate.hidden = true; app.hidden = true;
     $('login').hidden = false;
+    $('login-titulo').textContent = 'Entre com seu usuário e senha';
+    $('login-texto').textContent = 'Use o usuário e a senha da TI para abrir o leitor.';
     $('btnLogin').hidden = true;
     $('loginSenha').hidden = false;
     $('ls-usuario').focus();
@@ -660,6 +676,7 @@ function lerInventario(texto){
         usuarioAtual = acesso.usuario;
         $('login').hidden = true;
         $('ls-senha').value = '';
+        mostrarPosLogin();
       } else {
         $('ls-msg').textContent = 'Usuário ou senha incorretos.';
         $('ls-senha').value = '';
@@ -671,7 +688,7 @@ function lerInventario(texto){
     if (acesso.usuario && acesso.senhaHash){
       let liberado = false;
       try { liberado = sessionStorage.getItem('leitor-acesso') === '1'; } catch {}
-      if (liberado){ usuarioAtual = acesso.usuario; return true; }
+      if (liberado){ usuarioAtual = acesso.usuario; mostrarPosLogin(); return true; }
       mostrarLoginSenha();
       return false;
     }

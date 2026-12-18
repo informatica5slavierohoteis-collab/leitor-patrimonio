@@ -567,13 +567,58 @@ function lerInventario(texto){
     el.input.focus();
   }
 
+  // Texto sem acento e minúsculo, para comparar setores.
+  const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  // Mostra as pessoas de um setor e o que cada uma tem. Devolve quantas pessoas achou.
+  function mostrarSetor(texto){
+    const alvo = semAcento(texto);
+    let pessoas = INVENTARIO.filter(p => semAcento(p.setor) === alvo);
+    if (!pessoas.length) pessoas = INVENTARIO.filter(p => semAcento(p.setor).includes(alvo));
+    el.result.hidden = false;
+    el.result.className = 'result' + (pessoas.length ? '' : ' miss');
+    el.result.replaceChildren();
+    const add = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = txt; el.result.appendChild(n); return n; };
+    if (!pessoas.length){
+      add('p', 'who', 'Nenhuma etiqueta ou setor com "' + texto + '"');
+      return 0;
+    }
+    const setores = [...new Set(pessoas.map(p => p.setor))].join(', ');
+    add('p', 'scanned', 'Setor: ' + setores);
+    for (const p of pessoas){
+      add('p', 'who', p.nome);
+      const dl = document.createElement('dl'); dl.className = 'eq';
+      for (const [k, pref, rotulo] of [['pc', 'PC', 'Computador'], ['mo', 'MO', 'Monitor'], ['nb', 'NB', 'Notebook']]){
+        if (!p[k].length) continue;
+        const dt = document.createElement('dt'); dt.textContent = rotulo + (p[k].length > 1 ? 's' : '');
+        const dd = document.createElement('dd'); dd.textContent = p[k].map(n => labelOf(pref, n)).join(', ');
+        dl.append(dt, dd);
+      }
+      for (const nota of p.notas){
+        const dt = document.createElement('dt'); dt.textContent = nota.split(':')[0];
+        const dd = document.createElement('dd'); dd.textContent = nota.split(':').slice(1).join(':').trim();
+        dl.append(dt, dd);
+      }
+      if (!dl.childNodes.length) add('p', 'where', 'Sem equipamento cadastrado');
+      else el.result.appendChild(dl);
+    }
+    ultimoCodigo = '';
+    return pessoas.length;
+  }
   // Busca pela etiqueta digitada: mostra quem está com ela (não entra na lista de leituras).
   el.form.addEventListener('submit', ev => {
     ev.preventDefault();
     const code = norm(el.input.value);
     if (!code){ setStatus('Digite o código da etiqueta.', 'error'); el.input.focus(); return; }
     const pp = parse(code);
-    const c = pp && pp.tipo ? labelOf(pp.prefixo, pp.num) : code;
+    if (!pp){
+      // Não é etiqueta: procura pelo setor (ex.: TI, Rh, Financeiro)
+      const n = mostrarSetor(el.input.value.trim());
+      el.result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setStatus(n ? n + ' pessoa(s) encontrada(s) no setor' : 'Nenhuma etiqueta ou setor com esse nome', n ? 'ok' : 'warn');
+      el.input.select();
+      return;
+    }
+    const c = pp.tipo ? labelOf(pp.prefixo, pp.num) : code;
     showResult(c);
     el.result.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setStatus(lookup(c).dono ? 'Encontrado: ' + c : 'Não encontrado: ' + c, lookup(c).dono ? 'ok' : 'warn');

@@ -250,6 +250,11 @@
     </div>
   </header>
 
+  <div class="cam" id="cam" hidden>
+    <div id="scanner"></div>
+    <div class="aim" aria-hidden="true"></div>
+  </div>
+
   <form class="entry rise" style="animation-delay:.25s" id="form" autocomplete="off">
     <input type="text" id="code" name="code" placeholder="Código, ex.: MO 00133" aria-label="Código da etiqueta"
            autocapitalize="characters" spellcheck="false">
@@ -262,10 +267,6 @@
     <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
   </div>
 
-  <div class="cam" id="cam" hidden>
-    <div id="scanner"></div>
-    <div class="aim" aria-hidden="true"></div>
-  </div>
 
   <div class="result" id="result" hidden aria-live="polite"></div>
 

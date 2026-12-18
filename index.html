@@ -666,7 +666,9 @@ function lerInventario(texto){
 
   // ----- Editar etiqueta: gera a linha para colar no inventario.csv -----
   const CAMPOS_EQUIP = { nb: 'ed-nb', pc: 'ed-pc', mo: 'ed-mo' };
+  let editandoPessoa = false;
   function abrirEditor(){
+    editandoPessoa = false;
     $('editor').hidden = false;
     $('ed-titulo').textContent = 'Cadastrar etiqueta';
     $('ed-ajuda').textContent = '';
@@ -697,7 +699,8 @@ function lerInventario(texto){
       else outras.push(nota);
     }
     $('ed-obs').value = outras.join('; ');
-    $('ed-ajuda').textContent = 'Corrija o que precisar e clique em Cadastrar etiqueta. Depois, no inventario.csv do GitHub, substitua a linha antiga dessa pessoa pela linha nova.';
+    editandoPessoa = true;
+    $('ed-ajuda').textContent = '';
   }
   const csvCampo = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   // "58", "00058", "58/59" ou "Pessoal". Vazio = nada. Qualquer outra coisa = inválido (null).
@@ -724,7 +727,7 @@ function lerInventario(texto){
     }
     const obs = $('ed-obs').value.trim();
     $('ed-saida').value = [nome, setor, pc, mo, nb, '', obs].map(csvCampo).join(',');
-    $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se algum número já estava com outra pessoa, apague ele na linha antiga.';
+    if (!editandoPessoa) $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se algum número já estava com outra pessoa, apague ele na linha antiga.';
   }
   $('btnEditar').addEventListener('click', abrirEditor);
   $('ed-gerar').addEventListener('click', gerarLinha);

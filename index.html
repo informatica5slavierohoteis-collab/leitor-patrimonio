@@ -634,6 +634,13 @@ function lerInventario(texto){
   const CONFIG_LOGIN = window.LOGIN_CONFIG || {};
   let usuarioAtual = null, msalApp = null;
   async function iniciarLogin(){
+    if (location.search.includes('previa=login')){
+      // Prévia só para visualizar a tela de login (não ativa o login).
+      $('login').hidden = false;
+      $('btnLogin').disabled = true;
+      $('login-msg').textContent = 'Prévia: o login ainda não está ativo.';
+      return false;
+    }
     if (!CONFIG_LOGIN.clientId || typeof msal === 'undefined') return true; // sem login configurado: abre como antes
     msalApp = new msal.PublicClientApplication({
       auth: {

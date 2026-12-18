@@ -102,6 +102,8 @@
   /* ===== Tela de entrada ===== */
   #gate{position:fixed;inset:0;z-index:20;overflow:hidden;display:flex;justify-content:center;background:#6f8294}
   #gate[hidden]{display:none}
+  #login{position:absolute;inset:0;z-index:30;background:#7f93a6;overflow:hidden}
+  #login[hidden]{display:none}
   #gate .bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,#c9b87a 0%,#7f93a6 45%,#4d6275 100%);transform:scale(1.1)}
   #gate .bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(12px)}
   #gate .tint{position:absolute;inset:0;background:rgba(138,154,170,.3)}
@@ -223,6 +225,15 @@
 <div class="stage"><div class="phone"><div class="island" aria-hidden="true"></div><div class="screen">
   <div class="bg"><img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260704_143500_a76b8e64-2c69-4683-80e7-2bb060a921d6.png&w=1280&q=85" alt="" onerror="this.remove()"></div>
   <div class="tint"></div>
+<section id="login" aria-label="Entrar" hidden>
+  <div class="gate-in">
+    <div class="glass badge-pill">TI Slaviero Hotéis</div>
+    <p class="lead">Leitor de patrimônio</p>
+    <h1>Entre com a conta da empresa</h1>
+    <p class="lead" id="login-msg"></p>
+    <button class="btn primary" type="button" id="btnLogin" style="margin-top:24px">Entrar com a Microsoft</button>
+  </div>
+</section>
 <section id="gate" aria-label="Entrada">
   <div class="gate-in">
     <div class="glass badge-pill rise" style="animation-delay:.1s">
@@ -332,6 +343,8 @@
 </div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"></script>
+<script src="config.js"></script>
 <script>
 /* Dados vêm do inventario.csv publicado neste repositório (uma linha por pessoa, ou por etiqueta). */
 let INVENTARIO = [];
@@ -617,6 +630,28 @@ function lerInventario(texto){
     ultimoCodigo = '';
     return pessoas.length;
   }
+  // ----- Login da Microsoft (só quando config.js estiver preenchido) -----
+  const CONFIG_LOGIN = window.LOGIN_CONFIG || {};
+  let usuarioAtual = null, msalApp = null;
+  async function iniciarLogin(){
+    if (!CONFIG_LOGIN.clientId || typeof msal === 'undefined') return true; // sem login configurado: abre como antes
+    msalApp = new msal.PublicClientApplication({
+      auth: {
+        clientId: CONFIG_LOGIN.clientId,
+        authority: 'https://login.microsoftonline.com/' + (CONFIG_LOGIN.tenantId || 'organizations'),
+        redirectUri: location.origin + location.pathname
+      },
+      cache: { cacheLocation: 'sessionStorage' }
+    });
+    await msalApp.initialize();
+    const r = await msalApp.handleRedirectPromise();
+    const conta = (r && r.account) || msalApp.getAllAccounts()[0];
+    if (conta){ usuarioAtual = conta.username; $('login').hidden = true; return true; }
+    $('login').hidden = false;
+    $('btnLogin').addEventListener('click', () => msalApp.loginRedirect({ scopes: ['openid', 'profile', 'email'] }));
+    return false;
+  }
+
   // ----- Setores: escolhe o setor e vê as pessoas em páginas -----
   const POR_PAGINA = 10;
   let setorAtual = null, paginaAtual = 0;
@@ -903,6 +938,7 @@ function lerInventario(texto){
   }
   render();
   carregar();
+  iniciarLogin().catch(() => { $('login').hidden = false; $('login-msg').textContent = 'Não consegui iniciar o login. Recarregue a página.'; });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

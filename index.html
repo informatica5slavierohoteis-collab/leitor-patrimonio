@@ -196,6 +196,9 @@
   .result .who{font-weight:500}
   .eq .hit{background:#e6cf55;color:#1a170a}
   .summary{border-color:rgba(255,255,255,.22)}
+  .pergunta{display:block;color:rgba(255,255,255,.8);font-size:.9375rem;margin:0 0 12px}
+  #ed-saida{width:100%;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;padding:12px;font:inherit;font-family:ui-monospace,Consolas,monospace;font-size:.875rem;margin:4px 0 8px;resize:none}
+  #editor .meta{color:rgba(255,255,255,.7);font-size:.875rem;margin:0}
   li.row{border-bottom-color:rgba(255,255,255,.18)}
   .badge{background:#e6cf55;color:#1a170a}
   .empty{border-bottom-color:rgba(255,255,255,.18)}
@@ -264,11 +267,30 @@
   <div class="actions rise" style="animation-delay:.4s">
     <button class="btn" type="button" id="btnCam" aria-expanded="false" aria-controls="cam">Abrir câmera</button>
     <button class="btn" type="button" id="btnFoto">Tirar foto da etiqueta</button>
+    <button class="btn" type="button" id="btnEditar">Editar etiqueta</button>
     <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
   </div>
 
 
   <div class="result" id="result" hidden aria-live="polite"></div>
+
+  <section class="result" id="editor" hidden aria-label="Editar etiqueta">
+    <p class="who">Editar etiqueta</p>
+    <p class="where">Responda as perguntas e copie a linha gerada.</p>
+    <label class="pergunta">Qual é a etiqueta? (ex.: NB 00058)
+      <input type="text" id="ed-etiqueta" autocapitalize="characters" spellcheck="false"></label>
+    <label class="pergunta">Qual é o nome completo da pessoa? (deixe vazio se não tiver dono)
+      <input type="text" id="ed-nome"></label>
+    <label class="pergunta">Qual é o setor? (ex.: TI, Rh, Financeiro)
+      <input type="text" id="ed-setor"></label>
+    <div class="actions">
+      <button class="btn primary" type="button" id="ed-gerar">Gerar linha</button>
+      <button class="btn" type="button" id="ed-copiar">Copiar linha</button>
+      <button class="btn ghost" type="button" id="ed-fechar">Fechar</button>
+    </div>
+    <textarea id="ed-saida" readonly rows="2" aria-label="Linha para o inventario.csv"></textarea>
+    <p class="meta" id="ed-ajuda"></p>
+  </section>
 
   <p class="status" id="status" role="status" aria-live="polite"></p>
 
@@ -291,57 +313,56 @@
 </div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-/* Dados do Inventario.xlsx (pc = computador, mo = monitor, nb = notebook). Gerado a partir da planilha. */
-/* Dados vêm do Inventario.xlsx publicado neste repositório (uma aba por setor). */
+/* Dados vêm do inventario.csv publicado neste repositório (uma linha por pessoa, ou por etiqueta). */
 let INVENTARIO = [];
-const XLSX_URL = 'Inventario.xlsx';
-// Notebooks etiquetados que ainda não estão na planilha (aparecem como "Sem dono").
-const EXTRAS = [{ nome: 'Sem dono', setor: 'TI', aba: 'TI', notas: [], pc: [], mo: [], nb: [58, 61, 64, 67] }];
-
-// Lê o Inventario.xlsx (uma aba por setor) e devolve a lista de pessoas.
-// Cada linha: Nome, Setor, Computador, Monitor, Notebook (+ colunas extras viram observações).
-// Valores: "x" ou vazio = nada; "13" = um item; "2/3" = dois itens; texto = observação.
+const CSV_URL = 'inventario.csv';
+// "x", vazio = nada; "13" = um item; "2/3" = dois itens; texto = observação.
 function numerosDe(v){
-  if (v === null || v === undefined) return [];
-  if (typeof v === 'number') return [v];
-  const s = String(v).trim();
+  const s = String(v ?? '').trim();
   if (!s || s.toLowerCase() === 'x') return [];
-  if (/^\d+(\/\d+)?$/.test(s)) return s.split('/').map(Number);
+  if (/^\d+(\/\d+)*$/.test(s)) return s.split('/').map(Number);
   return null;
 }
-function lerInventario(wb){
-  const lista = [];
-  const CONHECIDAS = ['nome', 'setor', 'computador', 'monitor', 'notebook'];
-  for (const aba of wb.SheetNames){
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[aba], { header: 1, defval: null });
-    if (!rows.length) continue;
-    const head = rows[0].map(h => String(h ?? '').trim().toLowerCase());
-    const col = nome => head.indexOf(nome);
-    const cNome = col('nome');
-    if (cNome < 0) continue;
-    const cSetor = col('setor'), cPC = col('computador'), cMO = col('monitor'), cNB = col('notebook');
-    for (const r of rows.slice(1)){
-      const nome = String(r[cNome] ?? '').trim();
-      if (!nome) continue;
-      const p = { nome, setor: String(r[cSetor] ?? '').trim(), aba, notas: [], pc: [], mo: [], nb: [] };
-      for (const [k, c, rotulo] of [['pc', cPC, 'Computador'], ['mo', cMO, 'Monitor'], ['nb', cNB, 'Notebook']]){
-        if (c < 0) continue;
-        const nums = numerosDe(r[c]);
-        if (nums === null) p.notas.push(rotulo + ': ' + String(r[c]).trim());
-        else p[k].push(...nums);
-      }
-      head.forEach((h, i) => {
-        if (CONHECIDAS.includes(h) || !h) return;
-        const v = r[i];
-        if (v === null || v === undefined) return;
-        const s = String(v).trim();
-        if (!s || s.toLowerCase() === 'x') return;
-        p.notas.push(String(rows[0][i]).trim() + ': ' + s);
-      });
-      lista.push(p);
+function lerCSV(texto){
+  const linhas = [];
+  let campo = '', linha = [], aspas = false;
+  for (let i = 0; i < texto.length; i++){
+    const c = texto[i];
+    if (aspas){
+      if (c === '"'){ if (texto[i + 1] === '"'){ campo += '"'; i++; } else aspas = false; }
+      else campo += c;
     }
+    else if (c === '"') aspas = true;
+    else if (c === ','){ linha.push(campo); campo = ''; }
+    else if (c === '\n'){ linha.push(campo); linhas.push(linha); linha = []; campo = ''; }
+    else if (c !== '\r') campo += c;
+  }
+  if (campo || linha.length){ linha.push(campo); linhas.push(linha); }
+  return linhas.filter(l => l.some(v => v.trim()));
+}
+function lerInventario(texto){
+  const [cab, ...linhas] = lerCSV(texto.replace(/^\uFEFF/, ''));
+  const head = cab.map(h => h.trim().toLowerCase());
+  const col = n => head.indexOf(n);
+  const cNome = col('nome'), cSetor = col('setor');
+  const lista = [];
+  for (const r of linhas){
+    const nome = (r[cNome] || '').trim();
+    if (!nome) continue;
+    const p = { nome, setor: (r[cSetor] || '').trim(), notas: [], pc: [], mo: [], nb: [] };
+    for (const [k, c, rotulo] of [['pc', col('computador'), 'Computador'], ['mo', col('monitor'), 'Monitor'], ['nb', col('notebook'), 'Notebook']]){
+      if (c < 0) continue;
+      const nums = numerosDe(r[c]);
+      if (nums === null) p.notas.push(rotulo + ': ' + r[c].trim());
+      else p[k].push(...nums);
+    }
+    head.forEach((h, i) => {
+      if (!h || ['nome', 'setor', 'computador', 'monitor', 'notebook'].includes(h)) return;
+      const s = (r[i] || '').trim();
+      if (s && s.toLowerCase() !== 'x') p.notas.push(cab[i].trim() + ': ' + s);
+    });
+    lista.push(p);
   }
   return lista;
 }
@@ -420,7 +441,9 @@ function lerInventario(wb){
 
   function setStatus(msg, kind = ''){ el.status.textContent = msg; el.status.className = 'status ' + kind; }
 
+  let ultimoCodigo = '';
   function showResult(code){
+    ultimoCodigo = code;
     const { p, dono } = lookup(code);
     el.result.hidden = false;
     el.result.className = 'result' + (dono ? '' : ' miss');
@@ -624,14 +647,49 @@ function lerInventario(wb){
     setStatus('Lista limpa.', ''); el.input.focus();
   });
 
+  // ----- Editar etiqueta: gera a linha para colar no inventario.csv -----
+  function abrirEditor(){
+    $('editor').hidden = false;
+    $('ed-etiqueta').value = ultimoCodigo;
+    $('ed-nome').value = ''; $('ed-setor').value = ''; $('ed-saida').value = '';
+    $('ed-ajuda').textContent = '';
+    $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('ed-etiqueta').focus();
+  }
+  const csvCampo = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  function gerarLinha(){
+    const p = parse(norm($('ed-etiqueta').value));
+    if (!p || !p.tipo){
+      $('ed-saida').value = '';
+      $('ed-ajuda').textContent = 'Etiqueta inválida. Use o formato NB 00058, PC 00004 ou MO 00133.';
+      return;
+    }
+    const nome = $('ed-nome').value.trim() || 'Sem dono';
+    const setor = $('ed-setor').value.trim();
+    const col = { pc: '', mo: '', nb: '' };
+    col[p.tipo] = String(p.num);
+    $('ed-saida').value = [nome, setor, col.pc, col.mo, col.nb, ''].map(csvCampo).join(',');
+    $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se a etiqueta já estava com outra pessoa, apague o número dela na linha antiga.';
+  }
+  $('btnEditar').addEventListener('click', abrirEditor);
+  $('ed-gerar').addEventListener('click', gerarLinha);
+  $('ed-fechar').addEventListener('click', () => { $('editor').hidden = true; });
+  $('ed-copiar').addEventListener('click', () => {
+    const t = $('ed-saida').value;
+    if (!t){ $('ed-ajuda').textContent = 'Gere a linha primeiro.'; return; }
+    navigator.clipboard.writeText(t).then(
+      () => { $('ed-ajuda').textContent = 'Linha copiada. Cole no fim do inventario.csv no GitHub.'; },
+      () => { $('ed-saida').select(); $('ed-ajuda').textContent = 'Não consegui copiar. Selecione o texto e copie manualmente.'; });
+  });
+
   window.addEventListener('pagehide', stopCam);
   async function carregar(){
     try {
-      const buf = await (await fetch(XLSX_URL, { cache: 'no-cache' })).arrayBuffer();
-      INVENTARIO = [...lerInventario(XLSX.read(buf, { type: 'array' })), ...EXTRAS];
+      const texto = await (await fetch(CSV_URL, { cache: 'no-cache' })).text();
+      INVENTARIO = lerInventario(texto);
       indexar(); desenharResumo(); render();
     } catch (e) {
-      setStatus('Não consegui carregar o inventário (Inventario.xlsx). Verifique a conexão e recarregue a página.', 'error');
+      setStatus('Não consegui carregar o inventário (inventario.csv). Verifique a conexão e recarregue a página.', 'error');
     }
   }
   render();

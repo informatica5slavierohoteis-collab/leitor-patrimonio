@@ -242,6 +242,7 @@
       <label class="pergunta">Senha<input type="password" id="ls-senha"></label>
       <button class="btn primary" type="submit" style="width:100%">Entrar</button>
       <button class="btn small" type="button" id="ls-abrir-criar" style="width:100%;margin-top:12px">Criar usuário e senha</button>
+      <button class="btn small" type="button" id="ls-resetar" style="width:100%;margin-top:12px">Resetar a senha</button>
     </form>
     <form id="criarConta" hidden autocomplete="off" style="margin-top:24px">
       <label class="pergunta">Novo usuário<input type="text" id="nc-usuario" autocapitalize="none" spellcheck="false"></label>
@@ -725,6 +726,17 @@ function lerInventario(texto){
     $('ls-usuario').focus();
     $('ls-abrir-criar').onclick = () => { mostrarTela('criar'); $('nc-usuario').focus(); };
     $('nc-voltar').onclick = () => mostrarTela('entrar');
+    $('ls-resetar').onclick = () => {
+      if (!contaLocal()){
+        $('ls-msg').textContent = 'Não há conta criada neste aparelho. Se for a conta da TI, peça ao TI para trocar a senha.';
+        return;
+      }
+      if (!confirm('Apagar a conta deste aparelho? Depois você cria um novo usuário e senha.')) return;
+      try { localStorage.removeItem(CONTA_KEY); } catch {}
+      mostrarTela('criar');
+      $('ls-msg').textContent = 'Conta apagada. Crie um novo usuário e senha.';
+      $('nc-usuario').focus();
+    };
     $('loginSenha').onsubmit = async ev => {
       ev.preventDefault();
       const nome = await verificarSenha($('ls-usuario').value, $('ls-senha').value);

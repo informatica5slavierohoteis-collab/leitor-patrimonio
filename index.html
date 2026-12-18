@@ -405,7 +405,8 @@ function lerInventario(texto){
   const gate = $('gate'), app = $('app');
   const cnt = k => INVENTARIO.reduce((s, p) => s + p[k].length, 0);
   function desenharResumo(){
-    const cards = [['Pessoas', INVENTARIO.length], ['Computadores', cnt('pc')], ['Monitores', cnt('mo')], ['Notebooks', cnt('nb')]];
+    const pessoasUnicas = new Set(INVENTARIO.map(p => p.nome + '|' + p.setor)).size;
+    const cards = [['Pessoas', pessoasUnicas], ['Computadores', cnt('pc')], ['Monitores', cnt('mo')], ['Notebooks', cnt('nb')]];
     $('stats-gate').innerHTML = cards.map(([l, n], i) =>
       '<div class="glass on stat rise" style="animation-delay:' + (0.4 + i * 0.08).toFixed(2) + 's"><small>' + String(i + 1).padStart(2, '0') +
       '</small><div><strong>' + n + '</strong><br><span>' + l + '</span></div></div>').join('');
@@ -809,6 +810,8 @@ function lerInventario(texto){
   // ----- Editar etiqueta: gera a linha para colar no inventario.csv -----
   const CAMPOS_EQUIP = { nb: 'ed-nb', pc: 'ed-pc', mo: 'ed-mo' };
   let editandoPessoa = false;
+  let csvBase = '';
+  let pendentes = [];
   function abrirEditor(){
     editandoPessoa = false;
     $('editor').hidden = false;
@@ -821,6 +824,18 @@ function lerInventario(texto){
     $('ed-saida').value = ''; $('ed-ajuda').textContent = '';
     $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('ed-nome').focus();
+  }
+  // Monta o inventário: o que está no CSV + as etiquetas cadastradas neste aparelho (ainda não salvas no GitHub).
+  function reconstruirInventario(){
+    const lista = lerInventario(csvBase);
+    for (const pend of pendentes){
+      for (const k of ['pc', 'mo', 'nb']){
+        for (const n of pend[k]) for (const p of lista) p[k] = p[k].filter(x => x !== n);
+      }
+      lista.push(pend);
+    }
+    INVENTARIO = lista;
+    indexar(); desenharResumo(); render();
   }
   // Abre o painel com os dados atuais da pessoa, para corrigir o nome (ou o resto).
   function abrirEditorPessoa(dono){
@@ -868,8 +883,11 @@ function lerInventario(texto){
       return;
     }
     const obs = $('ed-obs').value.trim();
-    $('ed-saida').value = [nome, setor, pc, mo, nb, '', obs].map(csvCampo).join(',');
-    if (!editandoPessoa) $('ed-ajuda').textContent = 'Copie a linha e cole no fim do inventario.csv no GitHub, depois salve. Se algum número já estava com outra pessoa, apague ele na linha antiga.';
+    const linha = [nome, setor, pc, mo, nb, '', obs].map(csvCampo).join(',');
+    $('ed-saida').value = linha;
+    const pessoa = lerInventario(csvBase.split('\n')[0] + '\n' + linha)[0];
+    if (pessoa){ pendentes.push(pessoa); reconstruirInventario(); }
+    if (!editandoPessoa) $('ed-ajuda').textContent = 'Já aparece no menu e na busca neste aparelho. Para salvar de vez, copie a linha (selecione o texto), cole no fim do inventario.csv no GitHub e salve. Se algum número já estava com outra pessoa, apague ele na linha antiga.';
   }
   $('btnEditar').addEventListener('click', abrirEditor);
   $('ed-gerar').addEventListener('click', gerarLinha);
@@ -878,9 +896,8 @@ function lerInventario(texto){
   window.addEventListener('pagehide', stopCam);
   async function carregar(){
     try {
-      const texto = await (await fetch(CSV_URL, { cache: 'no-cache' })).text();
-      INVENTARIO = lerInventario(texto);
-      indexar(); desenharResumo(); render();
+      csvBase = await (await fetch(CSV_URL, { cache: 'no-cache' })).text();
+      reconstruirInventario();
     } catch (e) {
       setStatus('Não consegui carregar o inventário (inventario.csv). Verifique a conexão e recarregue a página.', 'error');
     }

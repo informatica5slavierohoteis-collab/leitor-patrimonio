@@ -254,6 +254,7 @@
       <h1>Leitor de patrimônio</h1>
       <p class="sub">Escaneie a etiqueta, ou digite o código e toque em Registrar.</p>
     </div>
+    <button class="btn small" type="button" id="btnInicio">Voltar ao menu</button>
   </header>
 
   <div class="cam" id="cam" hidden>
@@ -688,6 +689,15 @@ function lerInventario(texto){
     box.appendChild(nav);
   }
   $('btnSetores').addEventListener('click', abrirSetores);
+  // Volta para a tela de entrada (menu inicial).
+  $('btnInicio').addEventListener('click', () => {
+    stopCam();
+    $('setores').hidden = true;
+    $('editor').hidden = true;
+    gate.hidden = false; app.hidden = true;
+    try { sessionStorage.removeItem('leitor-entrou'); } catch {}
+    setThumb(0, true);
+  });
   $('setores-voltar').addEventListener('click', () => { setorAtual = null; desenharListaSetores(); });
   $('setores-fechar').addEventListener('click', () => { $('setores').hidden = true; });
 

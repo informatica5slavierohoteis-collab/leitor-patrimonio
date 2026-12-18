@@ -208,8 +208,9 @@
   ::-webkit-scrollbar{width:0}
   @media (prefers-reduced-motion:reduce){.rise{opacity:1}}
   @media (max-width:500px){
-    .stage{padding:0;display:block}
-    .phone{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+    html,body,.stage{background:#7f93a6}
+    .stage{padding:0;display:block;min-height:100vh;min-height:100dvh}
+    .phone{width:100vw;height:100vh;height:100dvh;min-height:100%;border-radius:0;box-shadow:none}
     .island{display:none}
     .gate-in{padding:calc(32px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
     #app{padding:calc(32px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom))}

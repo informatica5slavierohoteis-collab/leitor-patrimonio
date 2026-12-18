@@ -435,24 +435,15 @@ function lerInventario(wb){
     }
     add('p', 'who', dono.nome);
     add('p', 'where', dono.setor);
+    // Mostra só o item que foi escaneado (ex.: Monitor MO 00001)
     const dl = document.createElement('dl'); dl.className = 'eq';
-    for (const [pref, k, nome] of [['PC', 'pc', 'Computador'], ['MO', 'mo', 'Monitor'], ['NB', 'nb', 'Notebook']]){
-      if (!dono[k].length) continue;
-      const dt = document.createElement('dt'); dt.textContent = nome + (dono[k].length > 1 ? 's' : '');
-      const dd = document.createElement('dd');
-      dono[k].forEach((n, i) => {
-        if (i) dd.append(', ');
-        const s = document.createElement('span');
-        s.textContent = labelOf(pref, n);
-        if (p.tipo === k && p.num === n) s.className = 'hit';
-        dd.appendChild(s);
-      });
-      dl.append(dt, dd);
-    }
-    for (const nota of dono.notas){
-      const dt = document.createElement('dt'); dt.textContent = nota.split(':')[0];
-      const dd = document.createElement('dd'); dd.textContent = nota.split(':').slice(1).join(':').trim();
-      dl.append(dt, dd);
+    const dt = document.createElement('dt'); dt.textContent = p.nome;
+    const dd = document.createElement('dd'); dd.textContent = labelOf(p.prefixo, p.num);
+    dl.append(dt, dd);
+    for (const nota of dono.notas.filter(n => n.split(':')[0].trim() === p.nome)){
+      const dt2 = document.createElement('dt'); dt2.textContent = nota.split(':')[0];
+      const dd2 = document.createElement('dd'); dd2.textContent = nota.split(':').slice(1).join(':').trim();
+      dl.append(dt2, dd2);
     }
     el.result.appendChild(dl);
   }

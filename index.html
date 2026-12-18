@@ -269,9 +269,8 @@
   <ul class="list" id="list" aria-label="Códigos lidos"></ul>
 
   <form class="entry rise" style="animation-delay:.25s" id="form" autocomplete="off">
-    <input type="text" id="code" name="code" placeholder="Código, ex.: MO 00133" aria-label="Código da etiqueta"
+    <input type="text" id="code" name="code" placeholder="Buscar etiqueta, ex.: MO 00133" aria-label="Buscar etiqueta"
            autocapitalize="characters" spellcheck="false">
-    <button class="btn primary" type="submit">Registrar</button>
   </form>
 
   <div class="actions rise" style="animation-delay:.4s">
@@ -547,10 +546,17 @@ function lerInventario(texto){
     el.input.focus();
   }
 
+  // Busca pela etiqueta digitada: mostra quem está com ela (não entra na lista de leituras).
   el.form.addEventListener('submit', ev => {
     ev.preventDefault();
-    if (addCode(el.input.value, 'teclado')) el.input.value = '';
-    el.input.focus();
+    const code = norm(el.input.value);
+    if (!code){ setStatus('Digite o código da etiqueta.', 'error'); el.input.focus(); return; }
+    const pp = parse(code);
+    const c = pp && pp.tipo ? labelOf(pp.prefixo, pp.num) : code;
+    showResult(c);
+    el.result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setStatus(lookup(c).dono ? 'Encontrado: ' + c : 'Não encontrado: ' + c, lookup(c).dono ? 'ok' : 'warn');
+    el.input.select();
   });
 
   function beep(){

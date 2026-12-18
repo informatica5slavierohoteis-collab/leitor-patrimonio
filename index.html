@@ -263,7 +263,7 @@
   </div>
 
   <div class="cam" id="cam" hidden>
-    <video id="video" playsinline muted autoplay></video>
+    <div id="scanner"></div>
     <div class="aim" aria-hidden="true"></div>
   </div>
 
@@ -394,7 +394,7 @@ function lerInventario(wb){
   const el = {
     form: $('form'), input: $('code'), list: $('list'), status: $('status'),
     total: $('total'), stats: $('stats'), btnCam: $('btnCam'), cam: $('cam'),
-    video: $('video'), btnCsv: $('btnCsv'), btnClear: $('btnClear'), result: $('result')
+    btnCsv: $('btnCsv'), btnClear: $('btnClear'), result: $('result')
   };
   let entries = load();
   let camControls = null, camOn = false, recent = new Map();
@@ -548,27 +548,23 @@ function lerInventario(wb){
     if (navigator.vibrate) navigator.vibrate(60);
   }
 
+  let scannerLib = null;
   async function openCam(){
-    if (typeof ZXing === 'undefined'){ setStatus('Não carregou o leitor de código. Verifique a internet e tente de novo.', 'error'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
       setStatus('Este navegador não permite usar a câmera. Use o Safari (iPhone) ou o Chrome (Android).', 'error'); return;
     }
+    el.cam.hidden = false; camOn = true;
+    el.btnCam.textContent = 'Fechar câmera';
+    el.btnCam.setAttribute('aria-expanded', 'true');
+    setStatus('Aponte a câmera para a etiqueta.', '');
     try {
-      el.cam.hidden = false; camOn = true;
-      el.btnCam.textContent = 'Fechar câmera';
-      el.btnCam.setAttribute('aria-expanded', 'true');
-      setStatus('Aponte a câmera para a etiqueta.', '');
-      const F = ZXing.BarcodeFormat;
-      const hints = new Map([
-        [ZXing.DecodeHintType.TRY_HARDER, true],
-        [ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.QR_CODE, F.DATA_MATRIX]]
-      ]);
-      const reader = new ZXing.BrowserMultiFormatReader(hints, 150);
-      camControls = await reader.decodeFromConstraints(
-        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: { ideal: 'continuous' } }, audio: false }, el.video,
-        (result) => {
-          if (!result) return;
-          const code = norm(result.getText());
+      if (!scannerLib) scannerLib = await import('./vendor/web-barcode-scanner/index.js');
+      camControls = new scannerLib.WebBarcodeScanner({
+        container: $('scanner'),
+        formats: [scannerLib.BarcodeFormat.CODE_128],
+        detectorType: scannerLib.BarcodeDetectorType.AUTO,
+        onCodeScanned: (text) => {
+          const code = norm(text);
           const last = recent.get(code) || 0;
           if (code && Date.now() - last > 2000){
             recent.set(code, Date.now());
@@ -576,7 +572,10 @@ function lerInventario(wb){
             beep();
             el.result.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
-        });
+        },
+        onError: (err) => setStatus('Problema com a câmera: ' + ((err && err.message) || 'tente de novo.'), 'error')
+      });
+      await camControls.init();
     } catch (e){
       stopCam();
       const negado = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');

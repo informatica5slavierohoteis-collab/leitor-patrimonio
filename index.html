@@ -405,8 +405,7 @@ function lerInventario(texto){
   const gate = $('gate'), app = $('app');
   const cnt = k => INVENTARIO.reduce((s, p) => s + p[k].length, 0);
   function desenharResumo(){
-    const pessoasUnicas = new Set(INVENTARIO.map(p => p.nome + '|' + p.setor)).size;
-    const cards = [['Pessoas', pessoasUnicas], ['Computadores', cnt('pc')], ['Monitores', cnt('mo')], ['Notebooks', cnt('nb')]];
+    const cards = [['Pessoas', INVENTARIO.length], ['Computadores', cnt('pc')], ['Monitores', cnt('mo')], ['Notebooks', cnt('nb')]];
     $('stats-gate').innerHTML = cards.map(([l, n], i) =>
       '<div class="glass on stat rise" style="animation-delay:' + (0.4 + i * 0.08).toFixed(2) + 's"><small>' + String(i + 1).padStart(2, '0') +
       '</small><div><strong>' + n + '</strong><br><span>' + l + '</span></div></div>').join('');

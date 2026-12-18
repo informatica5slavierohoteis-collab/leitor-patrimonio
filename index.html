@@ -250,6 +250,25 @@
       <button class="btn primary" type="submit" style="width:100%">Criar e entrar</button>
       <button class="btn small" type="button" id="nc-voltar" style="width:100%;margin-top:12px">Voltar</button>
     </form>
+    <div id="cfg-menu" hidden style="margin-top:24px">
+      <button class="btn primary" type="button" id="cfg-usuario" style="width:100%">Trocar usuário</button>
+      <button class="btn primary" type="button" id="cfg-senha" style="width:100%;margin-top:12px">Trocar senha</button>
+      <button class="btn small" type="button" id="cfg-sair" style="width:100%;margin-top:12px">Sair da conta</button>
+      <button class="btn small" type="button" id="cfg-voltar" style="width:100%;margin-top:12px">Voltar ao leitor</button>
+    </div>
+    <form id="cfgUsuario" hidden autocomplete="off" style="margin-top:24px">
+      <label class="pergunta">Senha atual<input type="password" id="cu-senha"></label>
+      <label class="pergunta">Novo usuário<input type="text" id="cu-novo" autocapitalize="none" spellcheck="false"></label>
+      <button class="btn primary" type="submit" style="width:100%">Salvar</button>
+      <button class="btn small" type="button" id="cu-voltar" style="width:100%;margin-top:12px">Voltar</button>
+    </form>
+    <form id="cfgSenha" hidden autocomplete="off" style="margin-top:24px">
+      <label class="pergunta">Senha atual<input type="password" id="cs-atual"></label>
+      <label class="pergunta">Nova senha (mínimo 4 caracteres)<input type="password" id="cs-nova"></label>
+      <label class="pergunta">Repita a nova senha<input type="password" id="cs-nova2"></label>
+      <button class="btn primary" type="submit" style="width:100%">Salvar</button>
+      <button class="btn small" type="button" id="cs-voltar" style="width:100%;margin-top:12px">Voltar</button>
+    </form>
     <p class="meta" id="ls-msg" style="color:#fff;margin-top:12px"></p>
   </div>
 </section>
@@ -285,6 +304,7 @@
       <p class="sub">Escaneie a etiqueta, ou busque pelo código ou pelo setor.</p>
     </div>
     <button class="btn small" type="button" id="btnInicio">Voltar ao menu</button>
+    <button class="btn small" type="button" id="btnConfig">Configurações</button>
   </header>
 
   <div class="cam" id="cam" hidden>
@@ -1050,6 +1070,64 @@ function lerInventario(texto){
       setStatus('Não consegui carregar o inventário (inventario.csv). Verifique a conexão e recarregue a página.', 'error');
     }
   }
+  // ----- Configurações (trocar usuário, trocar senha, sair) -----
+  function abrirConfig(){
+    app.hidden = true; gate.hidden = true;
+    $('login').hidden = false;
+    $('login-titulo').textContent = 'Configurações';
+    $('login-texto').textContent = '';
+    $('btnLogin').hidden = true; $('loginSenha').hidden = true; $('criarConta').hidden = true;
+    cfgIr('menu');
+  }
+  function cfgIr(qual){
+    $('cfg-menu').hidden = qual !== 'menu';
+    $('cfgUsuario').hidden = qual !== 'usuario';
+    $('cfgSenha').hidden = qual !== 'senha';
+    $('ls-msg').textContent = '';
+  }
+  $('btnConfig').addEventListener('click', abrirConfig);
+  $('cfg-usuario').onclick = () => { cfgIr('usuario'); $('cu-senha').focus(); };
+  $('cfg-senha').onclick = () => { cfgIr('senha'); $('cs-atual').focus(); };
+  $('cfg-sair').onclick = () => {
+    try { sessionStorage.removeItem('leitor-acesso'); sessionStorage.removeItem('leitor-entrou'); } catch {}
+    location.reload();
+  };
+  $('cfg-voltar').onclick = () => { $('login').hidden = true; mostrarPosLogin(); };
+  $('cu-voltar').onclick = () => cfgIr('menu');
+  $('cs-voltar').onclick = () => cfgIr('menu');
+  $('cfgUsuario').onsubmit = async ev => {
+    ev.preventDefault();
+    const msg = t => { $('ls-msg').textContent = t; };
+    const loc = contaLocal();
+    const atual = $('cu-senha').value; $('cu-senha').value = '';
+    if (!loc) return msg('Esta conta é da TI. Peça ao TI para trocar.');
+    if ((await verificarSenha(loc.usuario, atual)) !== loc.usuario) return msg('Senha atual incorreta.');
+    const novo = $('cu-novo').value.trim();
+    if (!novo) return msg('Escreva o novo usuário.');
+    const a = window.ACESSO_SENHA || {};
+    if (a.usuario && String(a.usuario).trim().toLowerCase() === novo.toLowerCase()) return msg('Esse usuário já existe.');
+    try { localStorage.setItem(CONTA_KEY, JSON.stringify({ usuario: novo, senhaHash: loc.senhaHash })); }
+    catch { return msg('Não consegui salvar neste aparelho.'); }
+    $('cu-novo').value = ''; usuarioAtual = novo;
+    cfgIr('menu'); msg('Usuário trocado.');
+  };
+  $('cfgSenha').onsubmit = async ev => {
+    ev.preventDefault();
+    const msg = t => { $('ls-msg').textContent = t; };
+    const loc = contaLocal();
+    const atual = $('cs-atual').value; $('cs-atual').value = '';
+    const s1 = $('cs-nova').value, s2 = $('cs-nova2').value;
+    if (!loc) return msg('Esta conta é da TI. Peça ao TI para trocar.');
+    if ((await verificarSenha(loc.usuario, atual)) !== loc.usuario) return msg('Senha atual incorreta.');
+    if (s1.length < 4) return msg('A nova senha precisa ter pelo menos 4 caracteres.');
+    if (s1 !== s2) return msg('As senhas não são iguais.');
+    const senhaHash = await sha256Hex(SAL_SENHA + s1);
+    try { localStorage.setItem(CONTA_KEY, JSON.stringify({ usuario: loc.usuario, senhaHash })); }
+    catch { return msg('Não consegui salvar neste aparelho.'); }
+    $('cs-nova').value = ''; $('cs-nova2').value = '';
+    cfgIr('menu'); msg('Senha trocada.');
+  };
+
   render();
   carregar();
   iniciarLogin().catch(() => { $('login').hidden = false; $('login-msg').textContent = 'Não consegui iniciar o login. Recarregue a página.'; });

@@ -465,6 +465,8 @@ function lerInventario(texto){
     }
     add('p', 'who', dono.nome);
     add('p', 'where', dono.setor);
+    const obsCard = dono.notas.filter(n => !/^(Computador|Monitor|Notebook):/.test(n));
+    if (obsCard.length) add('p', 'where', obsCard.join(' · '));
     // Mostra só o item que foi escaneado (ex.: Monitor MO 00001)
     const dl = document.createElement('dl'); dl.className = 'eq';
     const dt = document.createElement('dt'); dt.textContent = p.nome;
@@ -519,6 +521,13 @@ function lerInventario(texto){
       who.className = 'owner';
       who.textContent = dono ? dono.nome + ' · ' + dono.setor : 'Sem dono na planilha';
       code.appendChild(who);
+      const obsLista = dono ? dono.notas.filter(n => !/^(Computador|Monitor|Notebook):/.test(n)) : [];
+      if (obsLista.length){
+        const ob = document.createElement('span');
+        ob.className = 'owner'; ob.style.cssText = 'opacity:.8;font-size:.8125rem';
+        ob.textContent = obsLista.join(' · ');
+        code.appendChild(ob);
+      }
       if (dono){
         const bEd = document.createElement('button');
         bEd.className = 'btn small ghost'; bEd.type = 'button'; bEd.textContent = 'Editar nome';
